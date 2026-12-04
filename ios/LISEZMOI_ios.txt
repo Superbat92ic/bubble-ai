@@ -1,0 +1,24 @@
+BUBBLE POUR iPHONE / iPAD
+=========================
+Même principe que l'appli Android : une fenêtre plein écran (sans barre d'adresse) vers TON Bubble.
+Aucune IA dans l'appli : Bubble doit tourner sur un PC du même Wi-Fi.
+
+1) Fabriquer l'appli (gratuit, sans Mac)
+   Sur GitHub (dépôt public) : onglet Actions > "Construire l'IPA iOS (non signé)" > Run workflow.
+   Au bout de ~10 min : télécharge l'artefact "Bubble-ipa" (zip contenant Bubble.ipa).
+
+2) L'installer sur l'iPhone (gratuit, avec un Apple ID normal)
+   Apple n'autorise pas d'installer une appli hors App Store sans la "signer". Deux outils gratuits la signent avec TON Apple ID :
+    - AltStore (open source, altstore.io) : fonctionne depuis Windows (AltServer sur le PC).
+    - Sideloadly (sideloadly.io) : glisser Bubble.ipa, brancher l'iPhone.
+   iPhone : Réglages > Confidentialité et sécurité > Mode développeur : activer (iOS 16+), redémarrer.
+   Limite Apple (compte gratuit) : l'appli expire au bout de 7 jours. AltStore la renouvelle tout seul si
+   le PC (AltServer) est allumé sur le même Wi-Fi ; sinon il faut la réinstaller. Max 3 applis "sideloadées".
+   Sans limite : compte développeur payant (99 €/an) + TestFlight. Pas gratuit, donc pas fait ici.
+
+3) Utilisation
+   Ouvre Bubble sur le PC. Dans l'appli : adresse, identifiant, mot de passe (bouton d'accès Wi-Fi de Bubble),
+   puis accepte l'empreinte du certificat. Autorise "Réseau local" quand iOS le demande.
+   Changer les réglages : appui de TROIS doigts pendant 1 seconde (ou bouton "Réglages" si Bubble est injoignable).
+
+Non testé : je n'ai ni Mac ni Xcode ici. Si la construction affiche une erreur, colle-la moi.
