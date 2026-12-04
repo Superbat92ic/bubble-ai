@@ -1,0 +1,26 @@
+BUBBLE POUR ANDROID (APK)
+=========================
+Une fenêtre plein écran (sans barre d'adresse) vers TON Bubble. Aucune IA dans l'appli :
+Bubble doit tourner sur un PC, sur le même Wi-Fi que le téléphone.
+
+Utilisation
+ 1. Lance Bubble sur le PC. Dans Bubble, bouton d'accès Wi-Fi : adresse, identifiant, mot de passe.
+ 2. Ouvre l'appli, entre ces trois infos, "Se connecter". L'appli affiche l'empreinte du certificat :
+    accepte (elle ne fera confiance qu'à ce certificat). Le mot de passe est chiffré dans le coffre d'Android.
+ 3. Ensuite, un tap sur l'icône et Bubble s'ouvre directement.
+ Changer l'adresse ou le mot de passe : appui long sur l'icône > "Réglages de connexion"
+ (ou bouton "Réglages" quand Bubble est injoignable).
+
+Construire l'APK (gratuit)
+ A) Sur GitHub (rien à installer) : mets le dossier "android" et ".github" dans ton dépôt public.
+    Onglet "Actions" > "Construire l'APK Android" > "Run workflow". Au bout de ~5 min :
+    télécharge l'artefact "Bubble-apk" (zip contenant l'APK).
+ B) Avec Android Studio (gratuit) : File > Open > dossier "android", attendre la synchro,
+    Build > Build APK(s). APK : android\app\build\outputs\apk\...
+
+Installer sur le téléphone
+ Copie l'APK sur le téléphone, ouvre-le, autorise "installer des applis inconnues" pour ton
+ gestionnaire de fichiers. (Play Protect peut avertir : appli non publiée sur le Play Store.)
+
+Non testé : je n'ai pas pu compiler ici (pas d'Android SDK). Si la compilation affiche une erreur, colle-la moi.
+Le micro (dictée dans la page) dépend de Android WebView : si Bubble n'y voit pas de micro, dis-le moi.

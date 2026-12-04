@@ -30,3 +30,8 @@ cookies.txt
 *.exe
 
 photo_test_ia/
+
+android/.gradle/
+android/build/
+android/app/build/
+local.properties
