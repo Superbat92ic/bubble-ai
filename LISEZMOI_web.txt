@@ -1,0 +1,9 @@
+BUBBLE - RECHERCHE SUR INTERNET
+Bubble marche toujours sans Internet. Il ne cherche en ligne que si tu le demandes :
+  "cherche sur Wikipédia ...", "d'après Internet ...", "fais une recherche sur ...", /web ... (ou bouton 🌐 dans le chat)
+Ensuite : "quelles sont tes sources ?" -> il redonne les sources de sa dernière réponse.
+- Wikipédia : gratuit, sans configuration.
+- Web général (optionnel) : Brave Search API (5 $ de crédit gratuit/mois). Crée un fichier
+  %APPDATA%\Bubble\recherche.json contenant : {"brave_cle": "TA_CLE"}
+- Google : impossible (son API est fermée aux nouveaux clients et s'arrête le 1er janvier 2027).
+Rapide : une requête par moteur, extraits seulement (jamais les pages entières), 4 s maximum.

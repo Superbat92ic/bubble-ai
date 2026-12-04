@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BUBBLE</title>
+	<link rel="icon" type="image/x-icon" href="pixil-frame-0-_1_.ico">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+
+            background: #080a0f;
+            color: #e8edf5;
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Arial,
+                sans-serif;
+        }
+
+        /* =====================================================
+           APPLICATION
+        ===================================================== */
+
+        .app {
+            width: 100%;
+            height: 100vh;
+
+            display: flex;
+            flex-direction: column;
+
+            position: relative;
+            isolation: isolate;
+        }
+
+        /* =====================================================
+           FOND POISSON
+        ===================================================== */
+
+        .app::before {
+            content: "";
+
+            position: fixed;
+            inset: 58px 0 62px;
+
+            z-index: -2;
+
+            background:
+                linear-gradient(
+                    rgba(5, 9, 15, 0.42),
+                    rgba(5, 9, 15, 0.78)
+                ),
+                url("Poisson orange derrière le bocal.png")
+                center / cover no-repeat;
+
+            opacity: 0.9;
+
+            pointer-events: none;
+        }
+
+        /* voile supplémentaire pour garder le texte lisible */
+
+        .app::after {
+            content: "";
+
+            position: fixed;
+            inset: 58px 0 62px;
+
+            z-index: -1;
+
+            background:
+                radial-gradient(
+                    ellipse at center,
+                    rgba(8, 14, 22, 0.05),
+                    rgba(8, 10, 15, 0.45)
+                );
+
+            pointer-events: none;
+        }
+
+        /* =====================================================
+           HEADER
+        ===================================================== */
+
+        .header {
+            height: 58px;
+            min-height: 58px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 0 20px;
+
+            background: rgba(10, 14, 20, 0.90);
+
+            border-bottom:
+                1px solid rgba(50, 59, 72, 0.75);
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .brand {
+            font-size: clamp(23px, 3vw, 32px);
+
+            font-weight: 800;
+
+            letter-spacing: 0.18em;
+
+            text-transform: uppercase;
+
+            text-shadow:
+                0 3px 15px rgba(0, 0, 0, 0.45);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* =====================================================
+           IDENTITÉ
+        ===================================================== */
+
+        .person-indicator {
+            color: #9ba8ba;
+
+            font-size: 11px;
+
+            white-space: nowrap;
+        }
+
+        .person-indicator strong {
+            color: #d7e0ec;
+
+            font-weight: 600;
+        }
+
+        /* =====================================================
+           BOUTON STOP
+        ===================================================== */
+
+        .stop-button {
+            border: 1px solid #60383d;
+
+            background:
+                rgba(65, 25, 30, 0.88);
+
+            color: #ffdfe1;
+
+            padding: 8px 12px;
+
+            border-radius: 8px;
+
+            font-size: 12px;
+
+            cursor: pointer;
+
+            transition:
+                background 0.15s,
+                border-color 0.15s,
+                transform 0.1s;
+        }
+
+        .stop-button:hover {
+            background:
+                rgba(100, 35, 43, 0.96);
+
+            border-color: #81464d;
+        }
+
+        .stop-button:active {
+            transform: scale(0.97);
+        }
+
+        .stop-button:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
+
+        /* =====================================================
+           STATUT
+        ===================================================== */
+
+        .status {
+            display: flex;
+            align-items: center;
+
+            gap: 7px;
+
+            color: #7f8999;
+
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+
+            flex-shrink: 0;
+
+            border-radius: 50%;
+
+            background: #737b89;
+        }
+
+        .status.connected {
+            color: #72e6a2;
+        }
+
+        .status.connected .status-dot {
+            background: #72e6a2;
+
+            box-shadow:
+                0 0 8px rgba(114, 230, 162, 0.5);
+        }
+
+        .status.error {
+            color: #ff7777;
+        }
+
+        .status.error .status-dot {
+            background: #ff7777;
+        }
+
+        /* =====================================================
+           CONVERSATION
+        ===================================================== */
+
+        .conversation {
+            flex: 1;
+
+            overflow-y: auto;
+
+            padding: 40px 20px 110px;
+
+            display: flex;
+            flex-direction: column;
+
+            scroll-behavior: smooth;
+        }
+
+        .messages {
+            width: min(900px, 100%);
+
+            margin: 0 auto;
+
+            display: flex;
+            flex-direction: column;
+
+            gap: 18px;
+        }
+
+        /* =====================================================
+           ETAT
+        ===================================================== */
+
+        .state {
+            align-self: center;
+
+            margin: 0 auto 20px;
+
+            padding: 7px 13px;
+
+            border:
+                1px solid rgba(32, 42, 54, 0.9);
+
+            border-radius: 20px;
+
+            color: #aab5c5;
+
+            background:
+                rgba(7, 11, 17, 0.82);
+
+            backdrop-filter: blur(8px);
+
+            font-size: 11px;
+        }
+
+        /* =====================================================
+           MESSAGES
+        ===================================================== */
+
+        .message {
+            max-width: 75%;
+
+            padding: 13px 15px;
+
+            border-radius: 12px;
+
+            line-height: 1.5;
+
+            font-size: 14px;
+
+            animation:
+                appear 0.18s ease-out;
+
+            box-shadow:
+                0 5px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message .author {
+            margin-bottom: 5px;
+
+            font-size: 10px;
+
+            color: #60708a;
+        }
+
+        .message .text {
+            white-space: pre-wrap;
+
+            word-wrap: break-word;
+        }
+
+        /* =====================================================
+           BUBBLE
+        ===================================================== */
+
+        .message.bubble {
+            align-self: flex-start;
+
+            background:
+                rgba(17, 24, 33, 0.90);
+
+            border:
+                1px solid rgba(38, 48, 60, 0.95);
+
+            backdrop-filter: blur(8px);
+        }
+
+        .message.bubble .author {
+            color: #6492c9;
+        }
+
+        /* =====================================================
+           UTILISATEUR
+        ===================================================== */
+
+        .message.user {
+            align-self: flex-end;
+
+            background:
+                rgba(23, 52, 82, 0.92);
+
+            border:
+                1px solid rgba(33, 71, 108, 0.95);
+
+            backdrop-filter: blur(8px);
+        }
+
+        .message.user .author {
+            color: #8caecc;
+
+            text-align: right;
+        }
+
+        /* =====================================================
+           ECRAN D'ACCUEIL
+        ===================================================== */
+
+        .welcome {
+            flex: 1;
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+            justify-content: center;
+
+            text-align: center;
+        }
+
+        .welcome-fish {
+            display: none;
+        }
+
+        .welcome h1 {
+            margin: 0 0 8px;
+
+            font-size:
+                clamp(42px, 8vw, 76px);
+
+            font-weight: 850;
+
+            letter-spacing: 0.2em;
+
+            text-transform: uppercase;
+
+            text-shadow:
+                0 5px 28px rgba(0, 0, 0, 0.65);
+        }
+
+        .welcome p {
+            margin: 0 0 28px;
+
+            color: #c0cad8;
+
+            font-size: 13px;
+
+            text-shadow:
+                0 2px 10px rgba(0, 0, 0, 0.75);
+        }
+
+        /* =====================================================
+           BOUTON START
+        ===================================================== */
+
+        .start-button {
+            border:
+                1px solid #28527a;
+
+            background:
+                rgba(22, 58, 93, 0.94);
+
+            color: #e9f3ff;
+
+            padding: 12px 22px;
+
+            border-radius: 9px;
+
+            font-size: 14px;
+
+            font-weight: 500;
+
+            cursor: pointer;
+
+            transition:
+                background 0.15s,
+                border-color 0.15s,
+                transform 0.1s;
+
+            box-shadow:
+                0 8px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .start-button:hover {
+            background:
+                rgba(27, 71, 111, 0.98);
+
+            border-color:
+                #356b9e;
+        }
+
+        .start-button:active {
+            transform: scale(0.98);
+        }
+
+        .start-button:disabled {
+            opacity: 0.5;
+
+            cursor: wait;
+        }
+
+        /* =====================================================
+           LOADING
+        ===================================================== */
+
+        .loading {
+            display: none;
+
+            align-items: center;
+
+            gap: 9px;
+
+            margin-top: 18px;
+
+            color: #aab5c5;
+
+            font-size: 12px;
+        }
+
+        .loading.visible {
+            display: flex;
+        }
+
+        .loader {
+            width: 13px;
+            height: 13px;
+
+            border:
+                2px solid #293442;
+
+            border-top-color:
+                #669bd0;
+
+            border-radius: 50%;
+
+            animation:
+                spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* =====================================================
+           FOOTER
+        ===================================================== */
+
+        .footer {
+            height: 62px;
+            min-height: 62px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 0 20px;
+
+            background:
+                rgba(10, 14, 20, 0.90);
+
+            border-top:
+                1px solid rgba(50, 59, 72, 0.75);
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .footer-content {
+            width: min(900px, 100%);
+
+            margin: 0 auto;
+
+            display: flex;
+            align-items: center;
+
+            justify-content: space-between;
+        }
+
+        .current-state {
+            color: #9aa7b9;
+
+            font-size: 11px;
+
+            text-shadow:
+                0 2px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        .mic-indicator {
+            width: 38px;
+            height: 38px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border:
+                1px solid #26313e;
+
+            border-radius: 50%;
+
+            color: #64738a;
+
+            background:
+                rgba(16, 21, 28, 0.90);
+
+            font-size: 17px;
+        }
+
+        .mic-indicator.active {
+            color: #72e6a2;
+
+            border-color:
+                #31553f;
+
+            box-shadow:
+                0 0 15px rgba(114, 230, 162, 0.08);
+        }
+
+        /* =====================================================
+           SCROLLBAR
+        ===================================================== */
+
+        ::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #080a0f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #202732;
+
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #293342;
+        }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+
+        @media (max-width: 700px) {
+
+            .header {
+                padding: 0 12px;
+            }
+
+            .header-actions {
+                gap: 8px;
+            }
+
+            .person-indicator {
+                display: none;
+            }
+
+            .status {
+                font-size: 10px;
+            }
+
+            .message {
+                max-width: 88%;
+            }
+
+            .brand {
+                font-size: 23px;
+            }
+        }
+
+        /* =====================================================
+           MENU PERSO
+        ===================================================== */
+
+        .menu-button {
+            border: 1px solid #2d4258;
+            background: rgba(22, 40, 60, 0.9);
+            color: #e9f3ff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .menu-panel {
+            position: fixed;
+            top: 66px;
+            right: 12px;
+            width: min(300px, calc(100% - 24px));
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+            z-index: 10;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #2a3646;
+            background: rgba(12, 17, 25, 0.97);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .menu-panel[hidden] { display: none; }
+
+        .menu-panel h2 {
+            margin: 14px 0 8px;
+            font-size: 11px;
+            color: #8caecc;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .menu-panel button {
+            border: 1px solid #2d4258;
+            background: #162433;
+            color: #e8edf5;
+            padding: 9px 6px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .menu-panel button:disabled { opacity: 0.4; cursor: default; }
+
+        .menu-panel .pause-button { width: 100%; font-size: 13px; }
+
+        .menu-panel button.selected {
+            border-color: #72e6a2;
+            color: #72e6a2;
+        }
+
+        .voice-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+
+        .extension-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+            font-size: 12px;
+        }
+
+        .extension-row small { display: block; color: #9aa7b9; }
+        .extension-row small[data-etat="disponible"] { color: #72e6a2; }
+        .extension-row small[data-etat="indisponible"] { color: #ff9a9a; }
+        .extension-row button { min-width: 86px; }
+
+        .camera-line { display: flex; gap: 7px; }
+
+        .camera-line input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #2d4258;
+            background: #0d141d;
+            color: #e8edf5;
+        }
+
+        .menu-info {
+            margin: 10px 0 0;
+            font-size: 11px;
+            color: #9aa7b9;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="header">
+
+        <div class="brand">
+            BUBBLE
+        </div>
+
+        <div class="header-actions">
+
+            <div
+                class="person-indicator"
+                aria-live="polite"
+            >
+                Personne :
+                <strong id="personDetected">
+                    Inconnu
+                </strong>
+            </div>
+			<a
+				class="menu-button"
+				href="commandes.html"
+				target="_blank"
+				rel="noopener noreferrer"
+				style="text-decoration: none;"
+			>
+				Commandes
+			</a>
+            <button
+                class="menu-button"
+                id="menuButton"
+                type="button"
+                aria-expanded="false"
+            >
+                ☰ Menu
+            </button>
+
+            <button
+                class="stop-button"
+                id="stopButton"
+                type="button"
+                style="display:none"
+            >
+                Arrêter Bubble
+            </button>
+
+            <div
+                class="status"
+                id="status"
+            >
+                <span class="status-dot"></span>
+
+                <span id="statusText">
+                    Déconnecté
+                </span>
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <aside class="menu-panel" id="menuPanel" hidden>
+        <button class="pause-button" id="pauseButton" type="button" disabled>
+            ⏸ Mettre en pause
+        </button>
+        <h2>Extensions</h2>
+        <div id="extensionList"></div>
+        <div class="camera-line">
+            <input id="cameraIp" type="text" aria-label="Adresse IP de la caméra"
+                   placeholder="Adresse IP caméra" disabled>
+            <button id="cameraIpButton" type="button" disabled>Appliquer</button>
+        </div>
+        <h2>Voix de Bubble</h2>
+        <div class="voice-grid" id="voiceGrid"></div>
+        <p class="menu-info" id="menuInfo" aria-live="polite">
+            Démarre une conversation pour utiliser le menu.
+        </p>
+    </aside>
+
+
+    <!-- =====================================================
+         CONVERSATION
+    ====================================================== -->
+
+    <main
+        class="conversation"
+        id="conversation"
+    >
+
+        <!-- ACCUEIL -->
+
+        <div
+            class="welcome"
+            id="welcome"
+        >
+
+            <h1>
+                BUBBLE
+            </h1>
+
+            <p>
+                Prêt à commencer une conversation ?
+            </p>
+
+            <button
+                class="start-button"
+                id="startButton"
+                type="button"
+            >
+                Commencer la conversation
+            </button>
+
+            <div
+                class="loading"
+                id="loading"
+            >
+
+                <span class="loader"></span>
+
+                <span id="loadingText">
+                    Démarrage de Bubble...
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- MESSAGES -->
+
+        <div
+            class="messages"
+            id="messages"
+            style="display:none;"
+        ></div>
+
+    </main>
+
+
+    <!-- =====================================================
+         FOOTER
+    ====================================================== -->
+
+    <footer class="footer">
+
+        <div class="footer-content">
+
+            <div
+                class="current-state"
+                id="currentState"
+            >
+                Interface locale
+            </div>
+
+            <div
+                class="mic-indicator"
+                id="micIndicator"
+            >
+                🎤
+            </div>
+
+        </div>
+
+    </footer>
+
+</div>
+
+
+<script>
+
+    // =========================================================
+    // ELEMENTS
+    // =========================================================
+
+    const startButton =
+        document.getElementById("startButton");
+
+    const stopButton =
+        document.getElementById("stopButton");
+
+    const personDetected =
+        document.getElementById("personDetected");
+
+    const welcome =
+        document.getElementById("welcome");
+
+    const messages =
+        document.getElementById("messages");
+
+    const conversation =
+        document.getElementById("conversation");
+
+    const status =
+        document.getElementById("status");
+
+    const statusText =
+        document.getElementById("statusText");
+
+    const currentState =
+        document.getElementById("currentState");
+
+    const micIndicator =
+        document.getElementById("micIndicator");
+
+    const loading =
+        document.getElementById("loading");
+
+    const loadingText =
+        document.getElementById("loadingText");
+
+
+    // =========================================================
+    // VARIABLES
+    // =========================================================
+
+    let conversationStarted = false;
+
+    let polling = false;
+
+    let pollingTimer = null;
+
+
+    // =========================================================
+    // ETAT CONNEXION
+    // =========================================================
+
+    function setConnected(connected) {
+
+        if (connected) {
+
+            status.classList.add("connected");
+            status.classList.remove("error");
+
+            statusText.textContent =
+                "Bubble connecté";
+
+        } else {
+
+            status.classList.remove("connected");
+
+            statusText.textContent =
+                "Déconnecté";
+        }
+    }
+
+
+    // =========================================================
+    // ETAT BUBBLE
+    // =========================================================
+
+    function setState(text) {
+
+        currentState.textContent =
+            text;
+
+
+        if (
+            text === "Je t'écoute..." ||
+            text === "Parole détectée..."
+        ) {
+
+            micIndicator.classList.add(
+                "active"
+            );
+
+        } else {
+
+            micIndicator.classList.remove(
+                "active"
+            );
+        }
+    }
+
+
+    // =========================================================
+    // AJOUT MESSAGE
+    // =========================================================
+
+    function addMessage(type, text) {
+
+        if (
+            text === null ||
+            text === undefined
+        ) {
+            return;
+        }
+
+
+        // Toujours convertir en texte.
+        // On ne fait PAS de .trim() ici :
+        // les retours à la ligne sont importants.
+        text = String(text);
+
+
+        if (text.length === 0) {
+            return;
+        }
+
+
+        const message =
+            document.createElement("div");
+
+        message.className =
+            "message " + type;
+
+
+        const author =
+            document.createElement("div");
+
+        author.className =
+            "author";
+
+
+        const content =
+            document.createElement("div");
+
+        content.className =
+            "text";
+
+
+        // -----------------------------------------------------
+        // AUTEUR
+        // -----------------------------------------------------
+
+        if (type === "user") {
+
+            author.textContent =
+                "Toi";
+
+        } else {
+
+            author.textContent =
+                "Bubble";
+        }
+
+
+        // -----------------------------------------------------
+        // TEXTE
+        //
+        // textContent est volontairement utilisé :
+        // aucune interprétation HTML.
+        //
+        // white-space: pre-wrap dans le CSS permet de
+        // conserver les retours à la ligne.
+        // -----------------------------------------------------
+
+        content.textContent =
+            text;
+
+
+        message.appendChild(author);
+
+        message.appendChild(content);
+
+        messages.appendChild(message);
+
+
+        // -----------------------------------------------------
+        // AFFICHAGE
+        // -----------------------------------------------------
+
+        requestAnimationFrame(function () {
+
+            conversation.scrollTop =
+                conversation.scrollHeight;
+
+        });
+    }
+
+
+    // =========================================================
+    // TRAITEMENT MESSAGE
+    // =========================================================
+
+    function traiterMessage(message) {
+
+        if (!message) {
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // DEBUG
+        // -----------------------------------------------------
+
+        console.log(
+            "Message reçu par HTML :",
+            message
+        );
+
+
+        // -----------------------------------------------------
+        // UTILISATEUR
+        // -----------------------------------------------------
+
+        if (message.type === "user") {
+
+            addMessage(
+                "user",
+                message.text
+            );
+
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // BUBBLE
+        // -----------------------------------------------------
+
+        if (message.type === "bubble") {
+
+            /*
+             * On récupère directement message.text.
+             *
+             * Si Python envoie :
+             *
+             * "Bonjour\n\nComment vas-tu ?"
+             *
+             * les deux paragraphes sont conservés.
+             */
+
+            let texte =
+                message.text;
+
+
+            if (
+                texte === null ||
+                texte === undefined
+            ) {
+                return;
+            }
+
+
+            texte =
+                String(texte);
+
+
+            if (
+                texte.trim().length === 0
+            ) {
+                return;
+            }
+
+
+            addMessage(
+                "bubble",
+                texte
+            );
+
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // RECONNAISSANCE
+        // -----------------------------------------------------
+
+        if (
+            message.type === "person" ||
+            message.type === "recognition"
+        ) {
+
+            const person =
+                message.name ||
+                message.person ||
+                message.text ||
+                "Inconnu";
+
+
+            personDetected.textContent =
+                person;
+
+
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // ETAT
+        // -----------------------------------------------------
+
+        if (message.type === "state") {
+
+            setState(
+                message.text
+            );
+
+            return;
+        }
+
+
+        // -----------------------------------------------------
+        // ERREUR
+        // -----------------------------------------------------
+
+        if (message.type === "error") {
+
+            setConnected(false);
+
+            setState(
+                message.text ||
+                "Une erreur est survenue."
+            );
+
+            console.error(
+                "Erreur Bubble :",
+                message.text
+            );
+
+            return;
+        }
+    }
+
+
+    // =========================================================
+    // RECUPERER MESSAGES
+    // =========================================================
+
+    async function recupererMessages() {
+
+        if (!conversationStarted) {
+            return;
+        }
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "/messages?t=" +
+                    Date.now(),
+                    {
+                        method: "GET",
+                        cache: "no-store"
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Réponse HTTP " +
+                    response.status
+                );
+            }
+
+
+            const data =
+                await response.json();
+
+
+            console.log(
+                "Messages reçus depuis launcher :",
+                data
+            );
+
+
+            if (Array.isArray(data)) {
+
+                for (
+                    const message of data
+                ) {
+
+                    traiterMessage(
+                        message
+                    );
+                }
+            }
+
+
+            setConnected(true);
+
+
+        } catch (error) {
+
+            console.error(
+                "Erreur récupération messages :",
+                error
+            );
+
+            setConnected(false);
+        }
+    }
+
+
+    // =========================================================
+    // POLLING
+    // =========================================================
+
+    function demarrerPolling() {
+
+        if (polling) {
+            return;
+        }
+
+
+        polling = true;
+
+
+        // Première récupération immédiate
+        recupererMessages();
+
+
+        pollingTimer =
+            setInterval(
+                recupererMessages,
+                150
+            );
+    }
+
+
+    // =========================================================
+    // ARRETER POLLING
+    // =========================================================
+
+    function arreterPolling() {
+
+        if (pollingTimer) {
+
+            clearInterval(
+                pollingTimer
+            );
+
+            pollingTimer = null;
+        }
+
+
+        polling = false;
+    }
+
+
+    // =========================================================
+    // DEMARRER BUBBLE
+    // =========================================================
+
+    async function demarrerConversation() {
+
+        if (conversationStarted) {
+            return;
+        }
+
+
+        startButton.disabled =
+            true;
+
+
+        loading.classList.add(
+            "visible"
+        );
+
+
+        loadingText.textContent =
+            "Démarrage de Bubble...";
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "/start?t=" +
+                    Date.now(),
+                    {
+                        method: "GET",
+                        cache: "no-store"
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Le launcher a refusé le démarrage."
+                );
+            }
+
+
+            const data =
+                await response.json();
+
+
+            if (!data.success) {
+
+                throw new Error(
+                    data.error ||
+                    "Impossible de démarrer Bubble."
+                );
+            }
+
+
+            conversationStarted =
+                true;
+
+
+            welcome.style.display =
+                "none";
+
+
+            messages.style.display =
+                "flex";
+
+
+            stopButton.style.display =
+                "inline-block";
+
+
+            setConnected(true);
+
+
+            setState(
+                "Bubble se prepare."
+            );
+
+
+            loading.classList.remove(
+                "visible"
+            );
+
+
+            demarrerPolling();
+
+
+        } catch (error) {
+
+            console.error(
+                "Erreur démarrage Bubble :",
+                error
+            );
+
+
+            loadingText.textContent =
+                "Impossible de démarrer Bubble.";
+
+
+            startButton.disabled =
+                false;
+
+
+            setConnected(false);
+        }
+    }
+
+
+    // =========================================================
+    // STOP BUBBLE
+    // =========================================================
+
+    async function arreterBubble() {
+
+        if (
+            stopButton.disabled
+        ) {
+            return;
+        }
+
+
+        stopButton.disabled =
+            true;
+
+
+        stopButton.textContent =
+            "Arrêt en cours…";
+
+
+        setState(
+            "Arrêt de Bubble..."
+        );
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "/stop?t=" +
+                    Date.now(),
+                    {
+                        method: "GET",
+                        cache: "no-store"
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Le launcher a refusé l'arrêt."
+                );
+            }
+
+
+            const data =
+                await response.json();
+
+
+            if (!data.success) {
+
+                throw new Error(
+                    "Impossible d'arrêter Bubble."
+                );
+            }
+
+
+            conversationStarted =
+                false;
+
+
+            arreterPolling();
+
+
+            stopButton.style.display =
+                "none";
+
+
+            welcome.style.display =
+                "flex";
+
+
+            messages.style.display =
+                "none";
+
+
+            loading.classList.remove(
+                "visible"
+            );
+
+
+            startButton.disabled =
+                false;
+
+
+            setConnected(false);
+
+
+            setState(
+                "Bubble arrêté."
+            );
+
+
+            personDetected.textContent =
+                "Inconnu";
+
+
+        } catch (error) {
+
+            console.error(
+                "Erreur arrêt Bubble :",
+                error
+            );
+
+
+            setState(
+                "Arrêt impossible : vérifie launcher.py."
+            );
+
+
+        } finally {
+
+            stopButton.disabled =
+                false;
+
+
+            stopButton.textContent =
+                "Arrêter Bubble";
+        }
+    }
+
+
+    // =========================================================
+    // BOUTONS
+    // =========================================================
+
+    startButton.addEventListener(
+        "click",
+        demarrerConversation
+    );
+
+
+    stopButton.addEventListener(
+        "click",
+        arreterBubble
+    );
+
+
+    // =========================================================
+    // MENU PERSO : VOIX ET PAUSE (service ouvert par agent.py)
+    // =========================================================
+
+    const MENU_URL = "http://127.0.0.1:8766";
+    const menuButton = document.getElementById("menuButton");
+    const menuPanel = document.getElementById("menuPanel");
+    const pauseButton = document.getElementById("pauseButton");
+    const voiceGrid = document.getElementById("voiceGrid");
+    const menuInfo = document.getElementById("menuInfo");
+
+    let enPause = false;
+    let versionMenu = 0;
+
+    const extensionList = document.getElementById("extensionList");
+    const cameraIp = document.getElementById("cameraIp");
+    const cameraIpButton = document.getElementById("cameraIpButton");
+    const NOMS_EXTENSIONS = {
+        camera: "Caméra",
+        home_assistant: "Home Assistant",
+        meteo: "Station météo"
+    };
+    const NOMS_ETATS = {
+        verification: "Vérification...",
+        disponible: "Disponible",
+        indisponible: "Indisponible",
+        desactivee: "Désactivée"
+    };
+    const lignes = {};
+    let adresseModifiee = false;
+
+    for (const [cle, nom] of Object.entries(NOMS_EXTENSIONS)) {
+        const ligne = document.createElement("div");
+        ligne.className = "extension-row";
+        const texte = document.createElement("span");
+        texte.textContent = nom;
+        const etat = document.createElement("small");
+        texte.appendChild(etat);
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.textContent = "Auto";
+        bouton.disabled = true;
+        bouton.dataset.extension = cle;
+        bouton.addEventListener("click", function () {
+            const activer = etat.dataset.etat === "desactivee";
+            envoyerMenu("/extension", cle + ":" + (activer ? "1" : "0"),
+                nom + (activer ? " : mode auto." : " : désactivée."));
+        });
+        ligne.append(texte, bouton);
+        extensionList.appendChild(ligne);
+        lignes[cle] = { etat, bouton };
+    }
+
+    cameraIp.addEventListener("input", function () { adresseModifiee = true; });
+    cameraIpButton.addEventListener("click", async function () {
+        const reussi = await envoyerMenu("/camera_ip", cameraIp.value.trim(),
+            "Adresse de la caméra enregistrée.");
+        if (reussi) {
+            adresseModifiee = false;
+        } else {
+            menuInfo.textContent = "Adresse refusée : exemple 192.168.1.57";
+        }
+    });
+
+    function afficherExtensions(etat) {
+        for (const [cle, ligne] of Object.entries(lignes)) {
+            const valeur = etat.extensions[cle];
+            ligne.etat.dataset.etat = valeur;
+            ligne.etat.textContent = NOMS_ETATS[valeur] || valeur;
+            ligne.bouton.disabled = false;
+            ligne.bouton.textContent = valeur === "desactivee" ? "Désactivé" : "Auto";
+            ligne.bouton.classList.toggle("selected", valeur !== "desactivee");
+        }
+        cameraIp.disabled = false;
+        cameraIpButton.disabled = false;
+        if (!adresseModifiee) { cameraIp.value = etat.camera_ip; }
+    }
+
+    function afficherMenu(etat) {
+        afficherExtensions(etat);
+        const etaitEnPause = enPause;
+        enPause = etat.pause;
+        pauseButton.disabled = false;
+        pauseButton.textContent =
+            enPause ? "▶ Reprendre la discussion" : "⏸ Mettre en pause";
+        pauseButton.classList.toggle("selected", enPause);
+
+        if (voiceGrid.children.length !== etat.liste.length) {
+            voiceGrid.textContent = "";
+            for (const voix of etat.liste) {
+                const bouton = document.createElement("button");
+                bouton.type = "button";
+                bouton.textContent = voix.nom;
+                bouton.dataset.voix = voix.nom;
+                bouton.addEventListener("click", function () {
+                    envoyerMenu("/voix", voix.nom,
+                        "Voix choisie pour la prochaine réponse.");
+                });
+                voiceGrid.appendChild(bouton);
+            }
+        }
+
+        etat.liste.forEach(function (voix, i) {
+            const bouton = voiceGrid.children[i];
+            bouton.disabled = !voix.installee;
+            bouton.title = voix.installee ? "" : "Voix non installée";
+            bouton.classList.toggle("selected", voix.nom === etat.voix);
+            bouton.setAttribute("aria-pressed", voix.nom === etat.voix);
+        });
+
+        if (enPause) {
+            setState("En pause : le micro n'écoute pas.");
+        } else if (etaitEnPause) {
+            setState("Reprise...");
+        }
+    }
+
+    function menuIndisponible(texte) {
+        pauseButton.disabled = true;
+        for (const bouton of voiceGrid.children) {
+            bouton.disabled = true;
+        }
+        for (const ligne of Object.values(lignes)) {
+            ligne.bouton.disabled = true;
+            ligne.etat.textContent = "";
+        }
+        cameraIp.disabled = true;
+        cameraIpButton.disabled = true;
+        menuInfo.textContent = texte;
+    }
+
+    async function actualiserMenu() {
+        if (!conversationStarted) {
+            enPause = false;
+            menuIndisponible("Démarre une conversation pour utiliser le menu.");
+            return;
+        }
+        const version = versionMenu;
+        try {
+            const reponse = await fetch(MENU_URL + "/etat", { cache: "no-store" });
+            if (!reponse.ok) { throw new Error(reponse.status); }
+            const etat = await reponse.json();
+            // Ignore une réponse partie avant un clic.
+            if (version !== versionMenu || !conversationStarted) { return; }
+            if (pauseButton.disabled) { menuInfo.textContent = ""; }
+            afficherMenu(etat);
+        } catch (error) {
+            menuIndisponible("Menu en attente de Bubble...");
+        }
+    }
+
+    async function envoyerMenu(chemin, valeur, message) {
+        versionMenu++;
+        try {
+            const reponse = await fetch(
+                MENU_URL + chemin + "?valeur=" + encodeURIComponent(valeur),
+                { method: "POST" });
+            if (!reponse.ok) { throw new Error(reponse.status); }
+            versionMenu++;
+            afficherMenu(await reponse.json());
+            menuInfo.textContent = message;
+            return true;
+        } catch (error) {
+            menuInfo.textContent = "La demande a échoué.";
+            return false;
+        }
+    }
+
+    pauseButton.addEventListener("click", function () {
+        envoyerMenu("/pause", enPause ? "0" : "1",
+            enPause ? "La discussion reprend." : "Discussion en pause.");
+    });
+
+    menuButton.addEventListener("click", function () {
+        menuPanel.hidden = !menuPanel.hidden;
+        menuButton.setAttribute("aria-expanded", !menuPanel.hidden);
+        actualiserMenu();
+    });
+
+    setInterval(actualiserMenu, 1000);
+
+
+    // =========================================================
+    // INITIALISATION
+    // =========================================================
+
+    setState(
+        "Interface locale"
+    );
+
+</script>
+
+
+</body>
+</html>

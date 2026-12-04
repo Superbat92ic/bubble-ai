@@ -1,0 +1,28 @@
+INSTALLEUR DE BUBBLE
+====================
+1) Mets le dossier "installeur" (ce zip) dans C:\Users\bapti\bubble_complet\installeur
+   (et remplace agent.py par le nouveau).
+2) Installe Inno Setup 6 (gratuit, open source) : https://jrsoftware.org/isdl.php
+3) PowerShell :
+     powershell -ExecutionPolicy Bypass -File C:\Users\bapti\bubble_complet\installeur\construire_installeur.ps1
+4) Résultat : installeur\sortie\Bubble_Installeur.exe
+
+Ce que fait l'installeur (sans droits administrateur) :
+ - copie Bubble dans %LOCALAPPDATA%\Programs\Bubble
+ - crée un environnement Python (installe Python 3.12 via winget si absent) + les bibliothèques
+ - télécharge mpv et yt-dlp (open source) et les branche à Bubble
+ - installe LM Studio via winget (sinon ouvre lmstudio.ai)
+ - crée le raccourci "Bubble" (menu Démarrer, bureau en option), sans fenêtre de terminal
+
+Bon à savoir :
+ - Tes visages / voix enregistrés ne sont PAS copiés dans l'installeur.
+ - Les modèles IA (Qwen...) se téléchargent dans LM Studio ; Parakeet au premier lancement.
+ - LM Studio n'est pas open source (gratuit mais propriétaire) : il ne peut pas être
+   inclus dans l'installeur, il est donc téléchargé à part. Alternative 100% libre : Ollama / llama.cpp.
+ - Sur un autre PC, Windows SmartScreen peut afficher "éditeur inconnu" (signature de code payante) :
+   "Informations complémentaires" > "Exécuter quand même".
+ - Pour le Wi-Fi (port 8443), le pare-feu Windows peut demander d'autoriser : cocher "Réseaux privés".
+ - Le prompt de personnalité cite encore "Gamtak (bapti)" : à changer avant de partager l'installeur.
+ - Non testé sur Windows réel (pas possible ici) : si une étape échoue, regarde
+   %APPDATA%\Bubble\installation.log et dis-moi.
+ - Désinstallation : Paramètres > Applications. Tes données (%APPDATA%\Bubble) sont conservées.

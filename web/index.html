@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUBBLE</title>
+<link rel="icon" type="image/x-icon" href="pixil-frame-0-_1_.ico">
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #080a0f; color: #e8edf5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+.app { display: flex; height: 100vh; height: 100dvh; }
+
+/* ---------------- barre de gauche ---------------- */
+.side {
+    width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; background: #0b0f16; border-right: 1px solid #1d2632;
+}
+.brand { font-size: 24px; font-weight: 850; letter-spacing: 0.2em; padding: 2px 4px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tabs button, .btn {
+    border: 1px solid #2d4258; background: #162433; color: #e9f3ff;
+    padding: 8px 12px; border-radius: 8px; font-size: 12px;
+}
+.tabs button[aria-selected="true"] { background: #1f476e; border-color: #4a82b8; }
+.btn.main { background: #1b476f; border-color: #356b9e; font-size: 13px; padding: 10px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.side h2 {
+    margin: 10px 4px 4px; font-size: 10px; color: #8caecc;
+    text-transform: uppercase; letter-spacing: 0.08em;
+}
+.row { display: flex; align-items: center; border-radius: 8px; flex-shrink: 0; }
+.row:hover, .row.selected { background: #141d29; }
+.row.selected { box-shadow: inset 2px 0 0 #6492c9; }
+.row .open {
+    flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: #dbe3ee;
+    padding: 8px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.row .open small { display: block; color: #71819a; font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+.row .icon { background: none; border: 0; color: #71819a; padding: 6px; font-size: 13px; }
+.row .icon:hover { color: #e8edf5; }
+.empty { color: #71819a; font-size: 12px; padding: 6px 8px; }
+.veil { display: none; }
+
+/* ---------------- zone principale ---------------- */
+.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.header {
+    min-height: 58px; display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: rgba(10, 14, 20, 0.92); border-bottom: 1px solid rgba(50, 59, 72, 0.75);
+}
+.header select {
+    min-width: 0; max-width: 300px; padding: 8px; border-radius: 8px; font-size: 13px;
+    border: 1px solid #2d4258; background: #0d141d; color: #e8edf5;
+}
+.spacer { flex: 1; }
+#openSide { display: none; }
+a.btn { text-decoration: none; }
+.status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9aa7b9; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #64738a; }
+.status.connected::before { background: #72e6a2; }
+.status.error::before { background: #ff7d7d; }
+.person { font-size: 11px; color: #9aa7b9; }
+
+.conversation {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px;
+    background:
+        linear-gradient(rgba(5, 9, 15, 0.50), rgba(5, 9, 15, 0.82)),
+        url("poisson.jpg") center / cover no-repeat;
+}
+.messages { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.welcome { text-align: center; margin-top: 18vh; text-shadow: 0 3px 18px #000; }
+.welcome h1 { margin: 0 0 8px; font-size: clamp(34px, 6vw, 62px); letter-spacing: 0.2em; }
+.welcome p { margin: 0; color: #c0cad8; font-size: 13px; }
+.message {
+    max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5;
+    overflow-wrap: anywhere; min-width: 0;
+}
+.message.bubble { align-self: flex-start; background: rgba(17, 24, 33, 0.94); border: 1px solid #26303c; }
+.message.user { align-self: flex-end; background: rgba(23, 52, 82, 0.94); border: 1px solid #21476c; white-space: pre-wrap; }
+.message.user .author { text-align: right; color: #8caecc; white-space: normal; }
+.author { font-size: 10px; color: #6492c9; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.text p { margin: 0 0 8px; white-space: pre-wrap; }
+.text > :last-child { margin-bottom: 0; }
+.text ul, .text ol { margin: 0 0 8px; padding-left: 22px; }
+.text h3 { font-size: 15px; margin: 10px 0 6px; }
+.text code { background: #0a0f17; border-radius: 4px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 13px; }
+.code { margin: 8px 0; border: 1px solid #2a3646; border-radius: 9px; overflow: hidden; background: #05080d; }
+.code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 12px; background: #121a25; font-size: 11px; color: #8caecc; }
+.code-head button { padding: 4px 9px; font-size: 11px; }
+.code pre { margin: 0; padding: 12px; overflow-x: auto; overflow-wrap: normal; }
+.code pre code { background: none; padding: 0; white-space: pre; }
+.code-mode .message.bubble { max-width: 100%; align-self: stretch; }
+
+.footer { padding: 8px 12px 10px; background: rgba(10, 14, 20, 0.92); border-top: 1px solid rgba(50, 59, 72, 0.75); }
+.current-state { min-height: 16px; text-align: center; font-size: 11px; color: #9aa7b9; margin-bottom: 6px; }
+.compose { width: min(900px, 100%); margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
+.compose textarea {
+    flex: 1; min-width: 0; resize: none; height: 42px; max-height: 200px; padding: 10px 12px;
+    border-radius: 9px; font-size: 16px; line-height: 20px;
+    border: 1px solid #2d4258; background: #0d141d; color: #e8edf5;
+}
+.round {
+    width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; font-size: 17px;
+    border: 1px solid #26313e; background: #10151c; color: #e8edf5;
+}
+.round.active { color: #72e6a2; border-color: #4ba872; background: #1d3b2a; }
+.compose .btn { height: 42px; }
+#plus { display: block; font-size: 22px; line-height: 1; }
+#menuPlus { display: none; }
+.compose .outil { display: none; }
+#toasts { position: fixed; top: 12px; right: 12px; z-index: 50; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, 90vw); }
+.toast { background: #1d3b2a; border: 1px solid #4ba872; color: #e8edf5; padding: 12px 14px; border-radius: 10px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
+#menuPlus { position: absolute; bottom: 54px; left: 0; z-index: 30; flex-direction: column; min-width: 210px;
+    background: #10151c; border: 1px solid #2d4258; border-radius: 10px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+#menuPlus.ouvert { display: flex; }
+#menuPlus button { text-align: left; padding: 12px; font-size: 16px; background: none; border: 0; color: #e8edf5; border-radius: 8px; }
+#menuPlus button:active, #menuPlus button:hover { background: #1d2a3a; }
+#menuPlus button:disabled { opacity: .4; }
+.compose { position: relative; }
+.sources { margin-top: 8px; font-size: 13px; opacity: .9; }
+.sources a { color: inherit; text-decoration: underline; }
+.sources li { margin: 2px 0; }
+.pieces { width: min(900px, 100%); margin: 0 auto 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+    display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 6px 4px 8px;
+    border: 1px solid #2d4258; border-radius: 8px; background: #121b27; font-size: 12px;
+}
+.chip img { width: 30px; height: 30px; object-fit: cover; border-radius: 5px; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.chip button { background: none; border: 0; color: #9aa7b9; font-size: 14px; padding: 2px 4px; }
+.chip.erreur { border-color: #8a3a3a; }
+.chip.attente { opacity: 0.6; }
+.joints { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; white-space: normal; }
+.joints .chip { background: rgba(10, 20, 34, 0.7); }
+.joints img.grande { max-width: min(320px, 100%); max-height: 240px; border-radius: 8px; display: block; }
+.conversation.depot { outline: 2px dashed #6492c9; outline-offset: -8px; }
+
+/* ---------------- menu et fenêtre IA ---------------- */
+.menu-panel {
+    position: absolute; top: 64px; right: 12px; z-index: 10; width: min(300px, calc(100% - 24px));
+    max-height: calc(100% - 150px); overflow-y: auto; padding: 16px; border-radius: 12px;
+    border: 1px solid #2a3646; background: rgba(12, 17, 25, 0.98); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.menu-panel h2 { margin: 14px 0 8px; font-size: 11px; color: #8caecc; text-transform: uppercase; letter-spacing: 0.08em; }
+.menu-panel .selected { border-color: #72e6a2; color: #72e6a2; }
+.voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.extension-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+.extension-row small { display: block; color: #9aa7b9; }
+.extension-row small[data-etat="disponible"] { color: #72e6a2; }
+.extension-row small[data-etat="indisponible"] { color: #ff9a9a; }
+.camera-line { display: flex; gap: 7px; }
+.camera-line input { flex: 1; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid #2d4258; background: #0d141d; color: #e8edf5; }
+.menu-check { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+.menu-info { margin: 10px 0 0; font-size: 11px; color: #9aa7b9; }
+dialog {
+    width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto;
+    border: 1px solid #2a3646; border-radius: 12px; background: #0d131c; color: #e8edf5; padding: 18px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+dialog h2 { margin: 0 0 12px; font-size: 16px; }
+dialog label { display: block; font-size: 12px; color: #9aa7b9; margin: 10px 0 0; }
+dialog input, dialog textarea, dialog select {
+    width: 100%; margin-top: 4px; padding: 9px; border-radius: 8px; font-size: 14px;
+    border: 1px solid #2d4258; background: #080c12; color: #e8edf5;
+}
+dialog textarea { min-height: 150px; resize: vertical; }
+.dialog-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.dialog-buttons .danger { margin-right: auto; border-color: #6b3030; background: #2c1717; }
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-thumb { background: #253040; border-radius: 10px; }
+
+@media (max-width: 760px) {
+    .side { position: fixed; inset: 0 auto 0 0; z-index: 20; transform: translateX(-100%); transition: transform 0.2s; visibility: hidden; }
+    .app.side-open .side { transform: none; visibility: visible; }
+    .app.side-open .veil { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.55); }
+    #openSide { display: block; }
+    .header { padding: 8px; gap: 6px; }
+    .header select { flex: 1; }
+    .header .btn { padding: 8px; }
+    .spacer, .person, #statusText, #commandes { display: none; }
+    .message { max-width: 92%; }
+    .compose { gap: 5px; }
+
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+    <nav class="side" aria-label="Conversations">
+        <div class="brand">BUBBLE</div>
+        <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="tabChat" aria-selected="true">💬 Chat</button>
+            <button type="button" role="tab" id="tabCode" aria-selected="false">⌨ Code</button>
+        </div>
+        <button type="button" class="btn main" id="newConversation">+ Nouvelle conversation</button>
+        <div class="scroll">
+            <div id="iaSection" hidden>
+                <h2>Mes IA spécialisées</h2>
+                <div id="iaList"></div>
+                <button type="button" class="btn" id="newIa">+ Déclarer une IA</button>
+            </div>
+            <h2>Conversations</h2>
+            <div id="conversationList"></div>
+        </div>
+        <a class="btn" href="commandes.html" target="_blank" rel="noopener noreferrer">Commandes vocales</a>
+    </nav>
+    <div class="veil" id="veil"></div>
+
+    <div class="main-area">
+        <header class="header">
+            <button type="button" class="btn" id="openSide" aria-label="Afficher les conversations">☰</button>
+            <select id="model" aria-label="Modèle"><option value="">Modèles...</option></select>
+            <div class="spacer"></div>
+            <div class="person">Personne : <strong id="personne">Inconnu</strong></div>
+            <a class="btn" id="commandes" href="commandes.html" target="_blank" rel="noopener noreferrer">Commandes</a>
+            <button class="btn" id="acces" type="button" hidden title="Adresses, identifiant, mot de passe et journal">📶 Accès</button>
+            <button class="btn" id="menuButton" type="button" aria-expanded="false">⚙ Menu</button>
+            <div class="status" id="status"><span id="statusText">Connexion...</span><small title="Version de la page" style="opacity:.5">· v8 accès</small></div>
+        </header>
+
+        <aside class="menu-panel" id="menuPanel" hidden>
+            <label class="menu-check"><input type="checkbox" id="son" checked> Lire les réponses à voix haute (Chat)</label>
+            <h2>Extensions</h2>
+            <div id="extensionList"></div>
+            <div class="camera-line">
+                <input id="cameraIp" type="text" aria-label="Adresse IP de la caméra" placeholder="Adresse IP caméra">
+                <button class="btn" id="cameraIpButton" type="button">Appliquer</button>
+            </div>
+            <h2>Voix de Bubble</h2>
+            <div class="voice-grid" id="voiceGrid"></div>
+            <p class="menu-info" id="menuInfo" aria-live="polite"></p>
+        </aside>
+
+        <main class="conversation" id="conversation">
+            <div class="messages" id="messages" aria-live="polite"></div>
+        </main>
+
+        <footer class="footer">
+            <div class="current-state" id="currentState" aria-live="polite">Connexion à Bubble...</div>
+            <div class="pieces" id="pieces" hidden></div>
+            <form class="compose" id="formulaire">
+                <button class="round" id="plus" type="button" aria-label="Plus d'options" aria-haspopup="true" title="Fichier, recherche web, image, mes documents">⋮</button>
+                <div id="menuPlus" role="menu">
+                    <button type="button" id="mJoindre" role="menuitem">📎 Joindre un fichier</button>
+                    <button type="button" id="mChercher" role="menuitem">🌐 Chercher sur Internet</button>
+                    <button type="button" id="mDessiner" role="menuitem">🎨 Créer une image</button>
+                    <button type="button" id="mDocs" role="menuitem">📚 Chercher dans mes documents</button>
+                </div>
+                <button class="round outil" id="joindre" type="button" title="Joindre un fichier : image, code, texte, .docx, .pdf" aria-label="Joindre un fichier">📎</button>
+                <button class="round outil" id="dessiner" type="button" title="Générer une image : écris ce que tu veux voir" aria-label="Générer une image">🎨</button>
+                            <button class="round outil" id="chercher" type="button" title="Chercher sur Internet (Wikipédia, web) avec sources" aria-label="Chercher sur Internet">🌐</button>
+                <input type="file" id="fichier" multiple hidden accept="image/*,.txt,.md,.py,.pyw,.js,.ts,.json,.csv,.tsv,.html,.css,.pdf,.xml,.yaml,.yml,.ini,.cfg,.toml,.log,.bat,.ps1,.sh,.sql,.c,.h,.cpp,.hpp,.ino,.java,.cs,.go,.rs,.php,.lua,.gd,.kt,.swift,.rb,.docx">
+                <button class="round" id="micro" type="button" aria-label="Parler" title="Parler : un clic pour commencer, un clic pour envoyer" disabled>🎤</button>
+                <textarea id="saisie" rows="1" maxlength="20000" placeholder="Écris à Bubble..." aria-label="Message"></textarea>
+                <button class="btn" id="envoyer" type="submit">Envoyer</button>
+                <button class="btn" id="stop" type="button" hidden>■ Stop</button>
+            </form>
+        </footer>
+    </div>
+</div>
+
+<dialog id="accesDialog">
+    <h2>Accès à Bubble</h2>
+    <div id="accesContenu"></div>
+    <details id="accesJournal">
+        <summary>Journal (le « terminal »)</summary>
+        <pre id="journalTexte" style="max-height:260px;overflow:auto;font-size:11px;white-space:pre-wrap;background:#0d141d;padding:8px;border-radius:6px"></pre>
+    </details>
+    <div class="dialog-buttons">
+        <button type="button" class="btn danger" id="accesArreter">Arrêter Bubble</button>
+        <button type="button" class="btn main" id="accesFermer">Fermer</button>
+    </div>
+</dialog>
+
+<dialog id="iaDialog">
+    <form id="iaForm">
+        <h2 id="iaTitle">Déclarer une IA</h2>
+        <label>Nom<input id="iaNom" maxlength="40" required></label>
+        <label>Instructions : son rôle, ses langages, ta façon de travailler
+            <textarea id="iaInstructions" maxlength="6000" required></textarea></label>
+        <label>Modèle préféré<select id="iaModele"></select></label>
+        <label>Créativité (0 = précis, 1 = créatif)<input id="iaTemperature" type="number" min="0" max="1.5" step="0.1"></label>
+        <label>Longueur maximum d'une réponse (en tokens, 200 à 4000)<input id="iaLongueur" type="number" min="200" max="4000" step="100"></label>
+        <p class="menu-info" id="iaInfo"></p>
+        <div class="dialog-buttons">
+            <button type="button" class="btn danger" id="iaDelete">Supprimer</button>
+            <button type="button" class="btn" id="iaCancel">Annuler</button>
+            <button type="submit" class="btn main">Enregistrer</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const NOMS_EXTENSIONS = { camera: "Caméra", home_assistant: "Home Assistant", meteo: "Station météo" };
+const NOMS_ETATS = { verification: "Vérification...", disponible: "Disponible", indisponible: "Indisponible", desactivee: "Désactivée" };
+const DUREE_MAXIMUM = 30000;
+
+let onglet = "chat";
+let courante = null;          // identifiant de la conversation affichée
+let iaChoisie = "";           // IA de la conversation Code
+let conversations = [];
+let ias = [];
+let modeles = [];
+let dernierEtat = null;
+let occupe = false;
+let controle = null;          // permet d'arrêter la réponse en cours
+let enregistreur = null;
+let contexteAudio = null;
+let lecture = null;
+let adresseModifiee = false;
+let versionEtat = 0;
+let messageMicro = "";
+let iaModifiee = null;
+let jointes = [];             // fichiers prêts à partir avec le prochain message
+let envoisFichiers = 0;       // envois de fichiers en cours
+const FICHIERS_MAXIMUM = 4;
+
+// Le stockage du navigateur ne sert qu'à retenir des préférences d'affichage.
+function memoriser(cle, valeur) { try { localStorage.setItem("bubble." + cle, valeur); } catch (e) { /* sans stockage */ } }
+function rappeler(cle) { try { return localStorage.getItem("bubble." + cle); } catch (e) { return null; } }
+
+function indiquer(texte) { $("currentState").textContent = texte; }
+
+function element(nom, classe, texte) {
+    const e = document.createElement(nom);
+    if (classe) { e.className = classe; }
+    if (texte !== undefined) { e.textContent = texte; }
+    return e;
+}
+
+function entetes(plus) {
+    return Object.assign({ "X-Bubble": "1", "X-Bubble-Son": $("son").checked ? "1" : "0" }, plus);
+}
+
+async function appeler(chemin, options = {}) {
+    options.headers = entetes(options.headers);
+    const reponse = await fetch(chemin, options);
+    let donnees = {};
+    try { donnees = await reponse.json(); } catch (e) { /* réponse sans JSON */ }
+    if (!reponse.ok) { throw new Error(donnees.erreur || "Erreur " + reponse.status); }
+    return donnees;
+}
+
+function poster(chemin, objet) {
+    return appeler(chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(objet) });
+}
+
+// ---------------- affichage du texte (sans jamais interpréter de HTML) ----------------
+function enLigne(cible, texte) {
+    for (const morceau of texte.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+        if (!morceau) { continue; }
+        if (morceau.length > 2 && morceau.startsWith("`") && morceau.endsWith("`")) {
+            cible.appendChild(element("code", "", morceau.slice(1, -1)));
+        } else if (morceau.length > 4 && morceau.startsWith("**") && morceau.endsWith("**")) {
+            cible.appendChild(element("strong", "", morceau.slice(2, -2)));
+        } else {
+            cible.appendChild(document.createTextNode(morceau));
+        }
+    }
+}
+
+async function copier(texte, bouton) {
+    try {
+        await navigator.clipboard.writeText(texte);
+    } catch (e) {
+        const zone = element("textarea");
+        zone.value = texte;
+        document.body.appendChild(zone);
+        zone.select();
+        document.execCommand("copy");
+        zone.remove();
+    }
+    bouton.textContent = "Copié ✓";
+    setTimeout(() => { bouton.textContent = "Copier"; }, 1500);
+}
+
+function blocCode(langage, code) {
+    const bloc = element("div", "code");
+    const tete = element("div", "code-head");
+    const bouton = element("button", "btn", "Copier");
+    bouton.type = "button";
+    bouton.addEventListener("click", () => copier(code, bouton));
+    tete.append(element("span", "", langage || "code"), bouton);
+    const pre = element("pre");
+    pre.appendChild(element("code", "", code));
+    bloc.append(tete, pre);
+    return bloc;
+}
+
+function formater(cible, texte) {
+    cible.textContent = "";
+    const lignes = texte.split("\n");
+    let paragraphe = null, liste = null;
+    for (let i = 0; i < lignes.length; i++) {
+        const ligne = lignes[i];
+        const cloture = ligne.match(/^\s*(`{3,})\s*([\w+#.-]*)/);
+        if (cloture) {
+            const code = [];
+            for (i++; i < lignes.length && !lignes[i].trim().startsWith(cloture[1]); i++) { code.push(lignes[i]); }
+            cible.appendChild(blocCode(cloture[2], code.join("\n")));
+            paragraphe = liste = null;
+            continue;
+        }
+        const puce = ligne.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/);
+        const titre = ligne.match(/^#{1,6}\s+(.*)$/);
+        if (puce) {
+            const nature = puce[2] ? "OL" : "UL";
+            if (!liste || liste.tagName !== nature) {
+                liste = element(nature.toLowerCase());
+                if (puce[2]) { liste.start = Number(puce[2]); }
+                cible.appendChild(liste);
+            }
+            const entree = element("li");
+            enLigne(entree, puce[3]);
+            liste.appendChild(entree);
+            paragraphe = null;
+        } else if (titre) {
+            const h = element("h3");
+            enLigne(h, titre[1]);
+            cible.appendChild(h);
+            paragraphe = liste = null;
+        } else if (!ligne.trim()) {
+            paragraphe = liste = null;
+        } else {
+            if (!paragraphe) { paragraphe = element("p"); cible.appendChild(paragraphe); }
+            else { paragraphe.appendChild(document.createTextNode("\n")); }
+            enLigne(paragraphe, ligne);
+            liste = null;
+        }
+    }
+}
+
+function enBas() { $("conversation").scrollTop = $("conversation").scrollHeight; }
+
+function ajouterMessage(role, texte, nomModele, fichiers) {
+    const accueil = $("messages").querySelector(".welcome");
+    if (accueil) { accueil.remove(); }
+    const message = element("div", "message " + (role === "user" ? "user" : "bubble"));
+    const ia = onglet === "code" && ias.find(i => i.id === iaChoisie);
+    const auteur = element("div", "author", role === "user" ? "Toi" : (ia ? ia.nom : "Bubble") + (nomModele ? " · " + nomModele : ""));
+    const contenu = element("div", "text");
+    if (role === "user") { contenu.textContent = texte; } else { formater(contenu, texte); }
+    message.append(auteur);
+    if (fichiers && fichiers.length) { message.appendChild(blocJoints(fichiers)); }
+    message.append(contenu);
+    $("messages").appendChild(message);
+    enBas();
+    return { message, auteur, contenu };
+}
+
+function blocSources(sources) {
+    const bloc = element("div", "sources");
+    bloc.appendChild(element("strong", "", "Sources"));
+    const liste = element("ol");
+    for (const x of sources) {
+        const ligne = element("li");
+        if (!x.url) { ligne.textContent = String(x.titre || "") + " · " + String(x.site || ""); liste.appendChild(ligne); continue; }
+        let adresse;
+        try { adresse = new URL(String(x.url)); } catch (e) { continue; }
+        if (adresse.protocol !== "http:" && adresse.protocol !== "https:") { continue; }
+        const lien = element("a", "", String(x.titre || adresse.hostname));
+        lien.href = adresse.href;
+        lien.target = "_blank";
+        lien.rel = "noopener noreferrer";
+        ligne.append(lien, " · " + String(x.site || adresse.hostname));
+        liste.appendChild(ligne);
+    }
+    if (!liste.children.length) { return document.createDocumentFragment(); }
+    bloc.appendChild(liste);
+    return bloc;
+}
+
+function urlPiece(f) { return "api/piece?id=" + encodeURIComponent(f.id); }
+
+function blocJoints(fichiers) {
+    const bloc = element("div", "joints");
+    for (const f of fichiers) {
+        if (f.type === "image") {
+            const lien = element("a");
+            lien.href = urlPiece(f);
+            lien.target = "_blank";
+            lien.rel = "noopener noreferrer";
+            lien.title = "Ouvrir en grand";
+            const image = element("img", "grande");
+            image.src = urlPiece(f);
+            image.alt = f.nom;
+            image.addEventListener("load", enBas);
+            lien.appendChild(image);
+            bloc.appendChild(lien);
+        } else {
+            bloc.appendChild(element("div", "chip", "📄 " + f.nom));
+        }
+    }
+    return bloc;
+}
+
+function accueil() {
+    $("messages").textContent = "";
+    const bloc = element("div", "welcome");
+    const ia = ias.find(i => i.id === iaChoisie);
+    bloc.append(element("h1", "", onglet === "code" ? "CODE" : "BUBBLE"),
+        element("p", "", onglet === "code"
+            ? (ia ? "IA : " + ia.nom : "Choisis ou déclare une IA spécialisée à gauche.")
+            : "Écris, appuie sur 🎤 pour parler, ou joins un fichier avec 📎."));
+    $("messages").appendChild(bloc);
+}
+
+// ---------------- barre de gauche ----------------
+function boutonIcone(symbole, nom, action) {
+    const b = element("button", "icon", symbole);
+    b.type = "button";
+    b.title = nom;
+    b.setAttribute("aria-label", nom);
+    b.addEventListener("click", action);
+    return b;
+}
+
+function ligne(titre, detail, choisie, action, ...icones) {
+    const r = element("div", "row" + (choisie ? " selected" : ""));
+    const b = element("button", "open", titre);
+    b.type = "button";
+    b.title = titre;
+    if (detail) { b.appendChild(element("small", "", detail)); }
+    b.addEventListener("click", action);
+    r.append(b, ...icones);
+    return r;
+}
+
+function dessinerListes() {
+    $("tabChat").setAttribute("aria-selected", onglet === "chat");
+    $("tabCode").setAttribute("aria-selected", onglet === "code");
+    $("iaSection").hidden = onglet !== "code";
+    $("app").classList.toggle("code-mode", onglet === "code");
+    $("iaList").textContent = "";
+    for (const ia of ias) {
+        $("iaList").appendChild(ligne(ia.nom, "", ia.id === iaChoisie,
+            () => nouvelle(ia.id), boutonIcone("✎", "Modifier " + ia.nom, () => ouvrirIa(ia))));
+    }
+    $("conversationList").textContent = "";
+    const visibles = conversations.filter(c => c.type === onglet);
+    if (!visibles.length) { $("conversationList").appendChild(element("div", "empty", "Aucune pour l'instant.")); }
+    for (const c of visibles) {
+        const ia = ias.find(i => i.id === c.ia);
+        $("conversationList").appendChild(ligne(c.titre, onglet === "code" ? (ia ? ia.nom : "IA supprimée") : "",
+            c.id === courante, () => ouvrir(c.id),
+            boutonIcone("✎", "Renommer", () => renommer(c)),
+            boutonIcone("🗑", "Supprimer", () => supprimer(c))));
+    }
+}
+
+async function chargerListe() {
+    try { conversations = (await appeler("api/conversations", { cache: "no-store" })).conversations; }
+    catch (e) { return; }
+    dessinerListes();
+}
+
+async function chargerIas() {
+    try { ias = (await appeler("api/ias", { cache: "no-store" })).ias; }
+    catch (e) { return; }
+    dessinerListes();
+}
+
+function bloque() {
+    if (occupe || enregistreur) {
+        indiquer("Attends la fin de la réponse (ou appuie sur Stop).");
+        return true;
+    }
+    return false;
+}
+
+function fermerBarre() { $("app").classList.remove("side-open"); }
+
+function nouvelle(ia) {
+    if (bloque()) { return; }
+    viderJointes();
+    arreterLecture();
+    courante = null;
+    if (onglet === "code") {
+        iaChoisie = ia || iaChoisie || (ias[0] ? ias[0].id : "");
+        const trouvee = ias.find(i => i.id === iaChoisie);
+        choisirModele(trouvee && trouvee.modele);
+    } else {
+        iaChoisie = "";
+        choisirModele();
+    }
+    accueil();
+    dessinerListes();
+    fermerBarre();
+    majBoutons();
+}
+
+async function ouvrir(identifiant) {
+    if (bloque()) { return; }
+    let c;
+    try { c = await appeler("api/conversation?id=" + encodeURIComponent(identifiant), { cache: "no-store" }); }
+    catch (e) { indiquer(e.message); return; }
+    arreterLecture();
+    courante = c.id;
+    iaChoisie = c.ia || "";
+    $("messages").textContent = "";
+    for (const m of c.messages) {
+        const b = ajouterMessage(m.role, m.texte, m.modele, m.pieces);
+        if (m.sources && m.sources.length) { b.message.appendChild(blocSources(m.sources)); }
+    }
+    choisirModele(c.modele);
+    dessinerListes();
+    fermerBarre();
+    indiquer("");
+    majBoutons();
+}
+
+async function renommer(c) {
+    const titre = prompt("Nouveau nom de la conversation :", c.titre);
+    if (!titre || !titre.trim()) { return; }
+    try { await poster("api/conversation/renommer", { id: c.id, titre }); } catch (e) { indiquer(e.message); }
+    chargerListe();
+}
+
+async function supprimer(c) {
+    if (bloque() || !confirm("Supprimer « " + c.titre + " » ?")) { return; }
+    try { await poster("api/conversation/supprimer", { id: c.id }); } catch (e) { indiquer(e.message); }
+    if (c.id === courante) { nouvelle(); }
+    chargerListe();
+}
+
+function changerOnglet(nom) {
+    if (nom === onglet || bloque()) { return; }
+    viderJointes();
+    onglet = nom;
+    courante = null;
+    iaChoisie = nom === "code" && ias[0] ? ias[0].id : "";
+    const trouvee = ias.find(i => i.id === iaChoisie);
+    choisirModele(trouvee && trouvee.modele);
+    accueil();
+    dessinerListes();
+    majBoutons();
+}
+
+// ---------------- modèles ----------------
+function choisirModele(prefere) {
+    const possibles = modeles.filter(m => !m.trop_lourd).map(m => m.cle);
+    const choix = [prefere, rappeler("modele." + onglet), (modeles.find(m => m.charge) || {}).cle, possibles[0]]
+        .find(cle => cle && possibles.includes(cle));
+    if (choix) { $("model").value = choix; }
+}
+
+function option(valeur, texte) {
+    const o = element("option", "", texte);
+    o.value = valeur;
+    return o;
+}
+
+async function chargerModeles() {
+    let liste;
+    try { liste = (await appeler("api/modeles", { cache: "no-store" })).modeles; }
+    catch (e) { return; }
+    const avant = $("model").value;
+    modeles = liste;
+    $("model").textContent = "";
+    for (const m of modeles) {
+        const o = option(m.cle, m.nom + (m.taille ? " · " + (m.taille / 1e9).toFixed(1).replace(".", ",") + " Go" : "") +
+            (m.vision ? " 👁" : "") + (m.charge ? " ●" : "") + (m.trop_lourd ? " (trop lourd)" : ""));
+        o.disabled = m.trop_lourd;
+        $("model").appendChild(o);
+    }
+    if (!modeles.length) { $("model").appendChild(option("", "Aucun modèle")); }
+    const enCours = conversations.find(c => c.id === courante);
+    choisirModele(avant || (enCours && enCours.modele));
+}
+
+$("model").addEventListener("change", () => memoriser("modele." + onglet, $("model").value));
+
+// ---------------- IA spécialisées ----------------
+function ouvrirIa(ia) {
+    iaModifiee = ia || null;
+    $("iaTitle").textContent = ia ? "Modifier l'IA" : "Déclarer une IA";
+    $("iaNom").value = ia ? ia.nom : "";
+    $("iaInstructions").value = ia ? ia.instructions : "";
+    $("iaTemperature").value = ia ? ia.temperature : 0.3;
+    $("iaLongueur").value = ia ? ia.longueur : 1500;
+    $("iaModele").textContent = "";
+    $("iaModele").appendChild(option("", "Celui choisi en haut de la page"));
+    for (const m of modeles) { $("iaModele").appendChild(option(m.cle, m.nom)); }
+    if (ia && ia.modele && !modeles.some(m => m.cle === ia.modele)) {
+        $("iaModele").appendChild(option(ia.modele, ia.modele));
+    }
+    $("iaModele").value = ia ? ia.modele : "";
+    $("iaDelete").hidden = !ia;
+    $("iaInfo").textContent = "";
+    $("iaDialog").showModal();
+}
+
+$("iaForm").addEventListener("submit", async function (evenement) {
+    evenement.preventDefault();
+    try {
+        const ia = await poster("api/ia/enregistrer", {
+            id: iaModifiee ? iaModifiee.id : "", nom: $("iaNom").value, instructions: $("iaInstructions").value,
+            modele: $("iaModele").value, temperature: Number($("iaTemperature").value), longueur: Number($("iaLongueur").value) });
+        $("iaDialog").close();
+        await chargerIas();
+        if (!iaModifiee) { nouvelle(ia.id); }
+        else if (ia.id === iaChoisie) { choisirModele(ia.modele); }
+    } catch (e) { $("iaInfo").textContent = e.message; }
+});
+
+$("iaDelete").addEventListener("click", async function () {
+    if (!confirm("Supprimer cette IA ? Ses conversations restent lisibles.")) { return; }
+    try {
+        await poster("api/ia/supprimer", { id: iaModifiee.id });
+        $("iaDialog").close();
+        if (iaModifiee.id === iaChoisie && !courante) { iaChoisie = ""; }
+        await chargerIas();
+        if (!courante) { nouvelle(); }
+    } catch (e) { $("iaInfo").textContent = e.message; }
+});
+
+$("iaCancel").addEventListener("click", () => $("iaDialog").close());
+$("newIa").addEventListener("click", () => { fermerBarre(); ouvrirIa(null); });
+
+// ---------------- son ----------------
+function preparerSon() {
+    const Contexte = window.AudioContext || window.webkitAudioContext;
+    if (!Contexte) { return; }
+    if (!contexteAudio) { contexteAudio = new Contexte(); }
+    if (contexteAudio.state === "suspended") { contexteAudio.resume(); }
+}
+
+function arreterLecture() {
+    if (lecture) { try { lecture.stop(); } catch (e) { /* déjà fini */ } lecture = null; }
+}
+
+async function lire(base64) {
+    if (!base64 || !contexteAudio || !$("son").checked) { return; }
+    try {
+        const octets = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        const son = await contexteAudio.decodeAudioData(octets.buffer);
+        arreterLecture();
+        lecture = contexteAudio.createBufferSource();
+        lecture.buffer = son;
+        lecture.connect(contexteAudio.destination);
+        lecture.start();
+    } catch (e) {
+        indiquer("Le son n'a pas pu être lu sur cet appareil.");
+    }
+}
+
+$("son").checked = rappeler("son") !== "0";
+$("son").addEventListener("change", () => { memoriser("son", $("son").checked ? "1" : "0"); arreterLecture(); });
+
+// ---------------- envoi d'un message ----------------
+function microUtilisable() {
+    return window.isSecureContext && navigator.mediaDevices && window.MediaRecorder;
+}
+
+function majBoutons() {
+    const sansIa = onglet === "code" && !ias.some(i => i.id === iaChoisie);
+    $("envoyer").disabled = occupe || !!enregistreur || sansIa || envoisFichiers > 0;
+    $("joindre").disabled = occupe || !!enregistreur || sansIa;
+    $("dessiner").hidden = onglet === "code";
+    $("mDessiner").hidden = onglet === "code";
+    $("mDocs").hidden = onglet === "code";
+    $("mJoindre").disabled = $("joindre").disabled;
+    $("envoyer").hidden = !!controle;
+    $("stop").hidden = !controle;
+    $("micro").disabled = !enregistreur && (occupe || sansIa || !microUtilisable() || !dernierEtat || dernierEtat.parole !== "disponible");
+    $("micro").classList.toggle("active", !!enregistreur);
+}
+
+async function discuter(texte, jeton) {
+    occupe = true;
+    controle = new AbortController();
+    majBoutons();
+    indiquer("Envoi...");
+    const envoyees = jointes;
+    jointes = [];
+    dessinerJointes();
+    const question = ajouterMessage("user", texte, "", envoyees);
+    let bulle = null, brut = "", prevu = false, fini = false;
+
+    const dessiner = () => {
+        prevu = false;
+        if (!bulle || fini) { return; }
+        const zone = $("conversation");
+        const suivre = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 90;
+        formater(bulle.contenu, brut);
+        if (suivre) { enBas(); }
+    };
+
+    const traiter = evenement => {
+        if (evenement.t === "debut") {
+            courante = evenement.conversation;
+        } else if (evenement.t === "etat") {
+            indiquer(evenement.texte);
+        } else if (evenement.t === "morceau") {
+            if (!bulle) { bulle = ajouterMessage("assistant", ""); indiquer("Réponse en cours..."); }
+            brut += evenement.texte;
+            if (!prevu) { prevu = true; setTimeout(dessiner, 80); }
+        } else if (evenement.t === "fin") {
+            fini = true;
+            if (!bulle) { bulle = ajouterMessage("assistant", ""); }
+            formater(bulle.contenu, evenement.reponse);
+            if (evenement.pieces && evenement.pieces.length) {
+                bulle.message.insertBefore(blocJoints(evenement.pieces), bulle.contenu);
+            }
+            if (evenement.sources && evenement.sources.length) { bulle.message.appendChild(blocSources(evenement.sources)); }
+            if (evenement.modele) { bulle.auteur.textContent += " · " + evenement.modele; }
+            $("personne").textContent = evenement.identite || "Inconnu";
+            indiquer(evenement.boucle ? "Le modèle tournait en boucle : réponse coupée. Essaie un autre modèle."
+                : evenement.coupee ? "Réponse coupée (longueur maximum) : écris « continue »."
+                : evenement.web && evenement.web_note ? "Recherche : " + evenement.web_note
+                : evenement.tronque ? "Fichier long : seul le début a été lu par le modèle."
+                : evenement.sans_son && evenement.reponse.length <= 1500 ? "Réponse sans son : voix non disponible." : "");
+            occupe = false;
+            controle = null;
+            majBoutons();
+            lire(evenement.audio);
+            chargerListe();
+        } else if (evenement.t === "titre") {
+            chargerListe();
+        } else if (evenement.t === "nouvelle") {
+            fini = true;
+            question.message.remove();
+            jointes = envoyees;
+            dessinerJointes();
+            occupe = false;
+            controle = null;
+            nouvelle();
+            indiquer("Nouvelle conversation.");
+        } else if (evenement.t === "erreur") {
+            throw new Error(evenement.texte);
+        }
+    };
+
+    const monControle = controle;
+    const etaitNouvelle = courante === null;
+    try {
+        const reponse = await fetch("api/discuter", {
+            method: "POST", signal: monControle.signal,
+            headers: entetes({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ conversation: courante, type: onglet, ia: iaChoisie,
+                modele: $("model").value, texte, jeton: jeton || "", pieces: envoyees.map(f => f.id) }) });
+        if (!reponse.ok) {
+            let message = "Erreur " + reponse.status;
+            try { message = (await reponse.json()).erreur || message; } catch (e) { /* sans détail */ }
+            throw new Error(message);
+        }
+        const flux = reponse.body.getReader();
+        const decodeur = new TextDecoder();
+        let reste = "";
+        for (;;) {
+            const { value, done } = await flux.read();
+            if (done) { break; }
+            reste += decodeur.decode(value, { stream: true });
+            const lignes = reste.split("\n");
+            reste = lignes.pop();
+            for (const l of lignes) { if (l.trim()) { traiter(JSON.parse(l)); } }
+        }
+        if (!fini) { throw new Error("La réponse a été coupée. Vérifie la fenêtre de Bubble."); }
+    } catch (erreur) {
+        if (!fini) {
+            dessiner();
+            fini = true;
+            indiquer(erreur.name === "AbortError" ? "Réponse arrêtée." : erreur.message);
+            if (erreur.name !== "AbortError") {
+                // Rien n'a été enregistré : le texte revient dans la zone de saisie.
+                if (!$("saisie").value) { $("saisie").value = texte; ajusterSaisie(); }
+                if (!jointes.length) { jointes = envoyees; dessinerJointes(); }
+                if (etaitNouvelle) { courante = null; }
+            }
+        }
+    } finally {
+        // Une autre demande a pu commencer pendant que le titre se préparait.
+        if (controle === monControle) { occupe = false; controle = null; }
+        majBoutons();
+        chargerModeles();
+        setTimeout(chargerListe, 1200);
+    }
+}
+
+function ajusterSaisie() {
+    $("saisie").style.height = "42px";
+    $("saisie").style.height = Math.min(200, $("saisie").scrollHeight + 2) + "px";
+}
+
+$("saisie").addEventListener("input", ajusterSaisie);
+$("saisie").addEventListener("keydown", function (e) {
+    // Sur téléphone, Entrée fait un retour à la ligne.
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) {
+        e.preventDefault();
+        $("formulaire").requestSubmit();
+    }
+});
+
+$("formulaire").addEventListener("submit", function (evenement) {
+    evenement.preventDefault();
+    const texte = $("saisie").value.trim() || (jointes.length ? "Analyse ce fichier." : "");
+    if (!texte || $("envoyer").disabled) { return; }
+    preparerSon();
+    arreterLecture();
+    $("saisie").value = "";
+    ajusterSaisie();
+    discuter(texte);
+});
+
+$("stop").addEventListener("click", () => { if (controle) { controle.abort(); } });
+
+// ---------------- fichiers joints ----------------
+function viderJointes() { jointes = []; dessinerJointes(); }
+
+function dessinerJointes(attente) {
+    const zone = $("pieces");
+    zone.textContent = "";
+    for (const f of jointes) {
+        const puce = element("div", "chip");
+        if (f.type === "image") {
+            const miniature = element("img");
+            miniature.src = urlPiece(f);
+            miniature.alt = "";
+            puce.appendChild(miniature);
+        }
+        puce.appendChild(element("span", "", (f.type === "image" ? "" : "📄 ") + f.nom));
+        const retrait = element("button", "", "✕");
+        retrait.type = "button";
+        retrait.title = "Retirer";
+        retrait.setAttribute("aria-label", "Retirer " + f.nom);
+        retrait.addEventListener("click", () => { jointes = jointes.filter(x => x !== f); dessinerJointes(); });
+        puce.appendChild(retrait);
+        zone.appendChild(puce);
+    }
+    for (const nom of attente || []) { zone.appendChild(element("div", "chip attente", "⏳ " + nom)); }
+    zone.hidden = !zone.children.length;
+}
+
+// Réduit les images à 1280 px : plus rapide, et le modèle n'en a pas besoin de plus.
+async function reduireImage(fichier) {
+    const image = await createImageBitmap(fichier);
+    const echelle = Math.min(1, 1280 / Math.max(image.width, image.height));
+    const toile = document.createElement("canvas");
+    toile.width = Math.max(1, Math.round(image.width * echelle));
+    toile.height = Math.max(1, Math.round(image.height * echelle));
+    const g = toile.getContext("2d");
+    g.fillStyle = "#fff";                 // les fonds transparents deviennent blancs
+    g.fillRect(0, 0, toile.width, toile.height);
+    g.drawImage(image, 0, 0, toile.width, toile.height);
+    return new Promise((ok, ko) => toile.toBlob(b => b ? ok(b) : ko(new Error("Image illisible.")), "image/jpeg", 0.88));
+}
+
+function modeleVoyant() {
+    const actuel = modeles.find(m => m.cle === $("model").value);
+    if (actuel && actuel.vision) { return true; }
+    const autre = modeles.find(m => m.vision && !m.trop_lourd);
+    if (!autre) {
+        indiquer("Aucun modèle avec vision dans LM Studio : télécharge Qwen3-VL ou Gemma 3 pour les images.");
+        return false;
+    }
+    $("model").value = autre.cle;
+    memoriser("modele." + onglet, autre.cle);
+    indiquer("Image jointe : modèle changé pour " + autre.nom + " (il sait lire les images).");
+    return true;
+}
+
+async function ajouterFichiers(liste) {
+    liste = Array.from(liste);
+    if (!liste.length || $("joindre").disabled) { return; }
+    const place = FICHIERS_MAXIMUM - jointes.length;
+    if (liste.length > place) { indiquer("Maximum " + FICHIERS_MAXIMUM + " fichiers par message."); liste = liste.slice(0, Math.max(0, place)); }
+    const attente = liste.map(f => f.name || "image");
+    envoisFichiers += liste.length;
+    dessinerJointes(attente);
+    majBoutons();
+    let erreur = "";
+    for (const fichier of liste) {
+        try {
+            let contenu = fichier;
+            const nom = fichier.name || "image-collee.png";
+            if (fichier.type.startsWith("image/")) {
+                try { contenu = await reduireImage(fichier); }
+                catch (e) { throw new Error(nom + " : image illisible."); }
+            }
+            const piece = await appeler("api/fichier", { method: "POST",
+                headers: { "Content-Type": "application/octet-stream", "X-Nom": encodeURIComponent(nom) }, body: contenu });
+            jointes.push(piece);
+            if (piece.type === "image") { modeleVoyant(); }
+        } catch (e) {
+            erreur = e.message;
+        } finally {
+            envoisFichiers--;
+            attente.shift();
+            dessinerJointes(attente);
+            majBoutons();
+        }
+    }
+    if (erreur) { indiquer(erreur); }
+}
+
+$("joindre").addEventListener("click", () => $("fichier").click());
+$("dessiner").addEventListener("click", function () {
+    if (!$("saisie").value.startsWith("/image ")) { $("saisie").value = "/image " + $("saisie").value; }
+    $("saisie").focus();
+    ajusterSaisie();
+});
+let accesDonnees = null, minuterieJournal = null;
+function ligneAcces(nom, valeur) {
+    const l = element("div");
+    l.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap";
+    const n = element("span", "", nom); n.style.cssText = "min-width:110px;color:#9aa7b9;font-size:12px";
+    const v = element("code", "", valeur); v.style.cssText = "flex:1;word-break:break-all;user-select:all";
+    const b = element("button", "btn", "Copier"); b.type = "button";
+    b.addEventListener("click", () => { try { navigator.clipboard.writeText(valeur); b.textContent = "Copié"; setTimeout(() => b.textContent = "Copier", 1200); } catch (e) { } });
+    l.append(n, v, b);
+    return l;
+}
+function remplirAcces() {
+    const c = $("accesContenu");
+    c.replaceChildren();
+    const d = accesDonnees || {};
+    c.appendChild(ligneAcces("Sur ce PC", d.pc || ""));
+    if (d.wifi && d.wifi.length) {
+        for (const a of d.wifi) { c.appendChild(ligneAcces("Autres appareils", a)); }
+        c.appendChild(ligneAcces("Identifiant", d.identifiant || ""));
+        c.appendChild(ligneAcces("Mot de passe", d.mot_de_passe || ""));
+        const info = element("p", "menu-info", "Les appareils du même Wi-Fi ouvrent l'adresse « Autres appareils » et saisissent l'identifiant et le mot de passe. Au premier accès, le navigateur prévient que le certificat est personnel : c'est normal.");
+        c.appendChild(info);
+    } else {
+        c.appendChild(element("p", "menu-info", "Mode PC seulement : pas d'accès depuis les autres appareils."));
+    }
+}
+async function majJournal() {
+    try {
+        const r = await fetch("api/journal", { cache: "no-store" });
+        if (r.ok) {
+            const pre = $("journalTexte");
+            const bas = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+            pre.textContent = (await r.json()).texte || "(journal vide)";
+            if (bas) { pre.scrollTop = pre.scrollHeight; }
+        }
+    } catch (e) { }
+}
+async function initAcces() {
+    try {
+        const r = await fetch("api/acces", { cache: "no-store" });
+        if (!r.ok) { return; }                      // appareil du Wi-Fi : pas de bouton
+        accesDonnees = await r.json();
+        $("acces").hidden = false;
+        if (new URLSearchParams(location.search).get("acces") === "1") { ouvrirAcces(); }
+    } catch (e) { }
+}
+function ouvrirAcces() {
+    remplirAcces();
+    $("accesDialog").showModal();
+    majJournal();
+    minuterieJournal = setInterval(() => { if ($("accesJournal").open) { majJournal(); } }, 2000);
+}
+$("acces").addEventListener("click", ouvrirAcces);
+$("accesFermer").addEventListener("click", () => $("accesDialog").close());
+$("accesDialog").addEventListener("close", () => { clearInterval(minuterieJournal); });
+$("accesArreter").addEventListener("click", async () => {
+    if (!confirm("Arrêter Bubble ? Le chat ne répondra plus tant que tu ne le relances pas.")) { return; }
+    try { await fetch("api/arreter", { method: "POST", headers: { "X-Bubble": "1" }, body: "{}" }); } catch (e) { }
+    document.body.textContent = "Bubble est arrêté. Tu peux fermer cette fenêtre.";
+    setTimeout(() => window.close(), 800);
+});
+initAcces();
+
+function bip() {
+    try {
+        const c = new (window.AudioContext || window.webkitAudioContext)();
+        for (let i = 0; i < 3; i++) {
+            const o = c.createOscillator(), g = c.createGain();
+            o.frequency.value = 880; g.gain.value = 0.15;
+            o.connect(g); g.connect(c.destination);
+            o.start(c.currentTime + i * 0.35); o.stop(c.currentTime + i * 0.35 + 0.2);
+        }
+    } catch (e) { }
+}
+function afficherRappel(texte) {
+    let zone = $("toasts");
+    if (!zone) { zone = element("div"); zone.id = "toasts"; document.body.appendChild(zone); }
+    const t = element("div", "toast", "⏰ " + texte);
+    t.addEventListener("click", () => t.remove());
+    zone.appendChild(t);
+    setTimeout(() => t.remove(), 30000);
+    bip();
+}
+async function surveillerRappels() {
+    try {
+        const r = await fetch("api/rappels", { cache: "no-store" });
+        if (r.ok) { for (const x of (await r.json()).rappels || []) { afficherRappel(String(x.texte)); } }
+    } catch (e) { }
+}
+setInterval(surveillerRappels, 5000);
+$("plus").addEventListener("click", function (e) { e.stopPropagation(); $("menuPlus").classList.toggle("ouvert"); });
+document.addEventListener("click", function () { $("menuPlus").classList.remove("ouvert"); });
+$("mDocs").addEventListener("click", function () {
+    $("menuPlus").classList.remove("ouvert");
+    if (!$("saisie").value.startsWith("/doc ")) { $("saisie").value = "/doc " + $("saisie").value; }
+    $("saisie").focus();
+    ajusterSaisie();
+});
+for (const [m, o] of [["mJoindre", "joindre"], ["mChercher", "chercher"], ["mDessiner", "dessiner"]]) {
+    $(m).addEventListener("click", function () { $("menuPlus").classList.remove("ouvert"); $(o).click(); });
+}
+$("chercher").addEventListener("click", function () {
+    if (!$("saisie").value.startsWith("/web ")) { $("saisie").value = "/web " + $("saisie").value; }
+    $("saisie").focus();
+    ajusterSaisie();
+});
+$("fichier").addEventListener("change", function () { ajouterFichiers(this.files); this.value = ""; });
+$("saisie").addEventListener("paste", function (e) {
+    const images = Array.from(e.clipboardData ? e.clipboardData.files : []).filter(f => f.type.startsWith("image/"));
+    if (images.length) { e.preventDefault(); ajouterFichiers(images); }
+});
+for (const evt of ["dragenter", "dragover"]) {
+    $("conversation").addEventListener(evt, e => { e.preventDefault(); $("conversation").classList.add("depot"); });
+}
+for (const evt of ["dragleave", "drop"]) {
+    $("conversation").addEventListener(evt, e => { e.preventDefault(); $("conversation").classList.remove("depot"); });
+}
+$("conversation").addEventListener("drop", e => ajouterFichiers(e.dataTransfer.files));
+
+// ---------------- micro ----------------
+// Convertit l'enregistrement en PCM 16 bits, 16 kHz, mono.
+async function convertir(blob) {
+    const son = await contexteAudio.decodeAudioData(await blob.arrayBuffer());
+    const Horsligne = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const rendu = new Horsligne(1, Math.max(1, Math.ceil(Math.min(son.duration, 30.5) * 16000)), 16000);
+    const source = rendu.createBufferSource();
+    source.buffer = son;
+    source.connect(rendu.destination);
+    source.start();
+    const canal = (await rendu.startRendering()).getChannelData(0);
+    const pcm = new Int16Array(canal.length);
+    canal.forEach((v, i) => { pcm[i] = Math.max(-1, Math.min(1, v)) * 32767; });
+    return pcm.buffer;
+}
+
+async function envoyerSon(blob) {
+    let resultat;
+    try {
+        const pcm = await convertir(blob);
+        indiquer("Je transcris...");
+        resultat = await appeler("api/transcrire", { method: "POST",
+            headers: { "Content-Type": "application/octet-stream" }, body: pcm });
+    } catch (e) {
+        indiquer(e.name === "EncodingError" ? "Enregistrement illisible sur cet appareil." : e.message);
+        occupe = false;
+        majBoutons();
+        return;
+    }
+    if (!resultat.texte) {
+        indiquer("Je n'ai rien compris. Réessaie.");
+        occupe = false;
+        majBoutons();
+        return;
+    }
+    discuter(resultat.texte, resultat.jeton);
+}
+
+async function commencerEcoute() {
+    occupe = true;
+    majBoutons();
+    let flux, courant;
+    const morceaux = [];
+    try {
+        flux = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+        courant = new MediaRecorder(flux);
+        courant.ondataavailable = e => { if (e.data.size) { morceaux.push(e.data); } };
+        courant.start();
+    } catch (e) {
+        if (flux) { flux.getTracks().forEach(piste => piste.stop()); }
+        occupe = false;
+        indiquer("Micro refusé ou introuvable : vérifie les autorisations.");
+        majBoutons();
+        return;
+    }
+    const limite = setTimeout(() => { if (courant.state !== "inactive") { courant.stop(); } }, DUREE_MAXIMUM);
+    courant.onstop = function () {
+        clearTimeout(limite);
+        flux.getTracks().forEach(piste => piste.stop());   // libère le micro
+        enregistreur = null;
+        occupe = true;
+        majBoutons();
+        envoyerSon(new Blob(morceaux, { type: courant.mimeType }));
+    };
+    enregistreur = courant;
+    occupe = false;
+    indiquer("Je t'écoute... appuie de nouveau sur 🎤 pour envoyer.");
+    majBoutons();
+}
+
+$("micro").addEventListener("click", function () {
+    preparerSon();
+    arreterLecture();            // Bubble ne doit pas s'écouter lui-même
+    if (enregistreur) { enregistreur.stop(); } else if (!occupe) { commencerEcoute(); }
+});
+
+// ---------------- menu ----------------
+const lignesExtension = {};
+for (const [cle, nom] of Object.entries(NOMS_EXTENSIONS)) {
+    const rangee = element("div", "extension-row");
+    const texte = element("span", "", nom);
+    const etat = element("small");
+    texte.appendChild(etat);
+    const bouton = element("button", "btn");
+    bouton.type = "button";
+    bouton.addEventListener("click", () => regler(cle, etat.dataset.etat === "desactivee", "Réglage enregistré."));
+    rangee.append(texte, bouton);
+    $("extensionList").appendChild(rangee);
+    lignesExtension[cle] = { etat, bouton };
+}
+
+async function regler(nom, valeur, message) {
+    versionEtat++;
+    try {
+        const etat = await poster("api/reglage", { nom, valeur });
+        versionEtat++;
+        afficherEtat(etat);
+        $("menuInfo").textContent = message;
+        return true;
+    } catch (e) {
+        $("menuInfo").textContent = e.message;
+        return false;
+    }
+}
+
+$("cameraIp").addEventListener("input", () => { adresseModifiee = true; });
+$("cameraIpButton").addEventListener("click", async function () {
+    if (await regler("camera_ip", $("cameraIp").value.trim(), "Adresse de la caméra enregistrée.")) {
+        adresseModifiee = false;
+    }
+});
+
+$("menuButton").addEventListener("click", function () {
+    $("menuPanel").hidden = !$("menuPanel").hidden;
+    $("menuButton").setAttribute("aria-expanded", !$("menuPanel").hidden);
+});
+
+$("tabChat").addEventListener("click", () => changerOnglet("chat"));
+$("tabCode").addEventListener("click", () => changerOnglet("code"));
+$("newConversation").addEventListener("click", () => nouvelle());
+$("openSide").addEventListener("click", () => $("app").classList.add("side-open"));
+$("veil").addEventListener("click", fermerBarre);
+
+function afficherEtat(etat) {
+    dernierEtat = etat;
+    for (const [cle, l] of Object.entries(lignesExtension)) {
+        const valeur = etat.extensions[cle];
+        l.etat.dataset.etat = valeur;
+        l.etat.textContent = NOMS_ETATS[valeur] || valeur;
+        l.bouton.textContent = valeur === "desactivee" ? "Désactivé" : "Auto";
+        l.bouton.classList.toggle("selected", valeur !== "desactivee");
+    }
+    if (!adresseModifiee) { $("cameraIp").value = etat.camera_ip; }
+    if ($("voiceGrid").children.length !== etat.liste.length) {
+        $("voiceGrid").textContent = "";
+        for (const voix of etat.liste) {
+            const bouton = element("button", "btn", voix.nom);
+            bouton.type = "button";
+            bouton.addEventListener("click", () => regler("voix", voix.nom, "Voix choisie."));
+            $("voiceGrid").appendChild(bouton);
+        }
+    }
+    etat.liste.forEach(function (voix, i) {
+        const bouton = $("voiceGrid").children[i];
+        bouton.disabled = !voix.installee;
+        bouton.title = voix.installee ? "" : "Voix non installée";
+        bouton.classList.toggle("selected", voix.nom === etat.voix);
+    });
+
+    // Explique ce qui empêche le micro, sans effacer les autres messages à chaque fois.
+    let nouveau = "";
+    if (!microUtilisable()) {
+        nouveau = "Micro indisponible ici (il faut HTTPS ou l'adresse 127.0.0.1). Tu peux écrire.";
+    } else if (etat.parole === "chargement") {
+        nouveau = "Micro en préparation... Tu peux déjà écrire.";
+    } else if (etat.parole === "indisponible") {
+        nouveau = "Micro indisponible : voir agent.log. Tu peux écrire.";
+    }
+    if (nouveau !== messageMicro && !occupe && !enregistreur) {
+        indiquer(nouveau);
+        messageMicro = nouveau;
+    }
+    majBoutons();
+}
+
+async function actualiser() {
+    const version = versionEtat;
+    try {
+        const etat = await appeler("api/etat", { cache: "no-store" });
+        if (version !== versionEtat) { return; }
+        $("status").className = "status connected";
+        $("statusText").textContent = "Bubble connecté";
+        afficherEtat(etat);
+    } catch (e) {
+        dernierEtat = null;
+        $("status").className = "status error";
+        $("statusText").textContent = "Déconnecté";
+        majBoutons();
+    }
+}
+
+accueil();
+actualiser();
+chargerIas().then(chargerListe).then(chargerModeles);
+setInterval(actualiser, 3000);
+// LM Studio peut démarrer après la page ; la liste se met aussi à jour après un téléchargement.
+setInterval(() => { if (!occupe && document.activeElement !== $("model")) { chargerModeles(); } }, 15000);
+setInterval(() => { if (!occupe) { chargerListe(); } }, 20000);
+</script>
+</body>
+</html>

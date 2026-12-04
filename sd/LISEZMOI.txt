@@ -1,0 +1,12 @@
+DESSIN D'IMAGES DE BUBBLE (Stable Diffusion 1.5, sur le processeur)
+
+1. Va sur https://github.com/leejet/stable-diffusion.cpp/releases
+2. Télécharge le fichier dont le nom finit par  bin-win-cpu-x64.zip  (le plus récent).
+3. Extrais son contenu DANS CE DOSSIER, de sorte que  sd\sd-cli.exe  existe
+   (sur d'anciennes versions le programme s'appelle sd.exe : ça marche aussi).
+4. Le modèle  stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf  est retrouvé tout seul
+   dans le dossier de LM Studio. Tu peux aussi le copier ici.
+5. Relance Bubble, puis dis ou écris : "génère une image d'un chat roux".
+   Dans le chat, le bouton 🎨 ou la commande /image fait la même chose.
+
+Si ça échoue : ouvre %APPDATA%\Bubble\agent.log et envoie-moi les dernières lignes.

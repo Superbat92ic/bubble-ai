@@ -1,0 +1,13 @@
+# Composants Python de Bubble (installés dans l'environnement du dossier « env »)
+numpy
+sounddevice
+onnxruntime
+onnx-asr
+huggingface_hub
+openai
+piper-tts
+pypdf
+cryptography
+requests
+opencv-python-headless
+sherpa-onnx

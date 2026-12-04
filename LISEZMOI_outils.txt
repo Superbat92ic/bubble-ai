@@ -1,0 +1,37 @@
+BUBBLE - NOUVEAUX OUTILS (gratuits, fonctionnent sans Internet sauf mention)
+Menu ⋮ à côté de la zone de texte : fichier, recherche web, image, mes documents.
+
+HOME ASSISTANT (même connexion que la lampe : home_assistant.json + interrupteur du menu)
+- Music Assistant : "mets la playlist sport", "mets de la musique de Queen", "pause la musique",
+  "musique suivante / précédente", "mets le volume de la musique à 40", "monte le volume",
+  "quels sont mes lecteurs", "joue sur le salon" (choix du lecteur, mémorisé), "qu'est-ce qui joue".
+- Minuteurs : "mets un minuteur de 10 minutes", "mes minuteurs", "mets le minuteur en pause",
+  "reprends le minuteur", "annule mes minuteurs". Ils apparaissent aussi dans Home Assistant si tu as
+  créé des entrées « Minuteur » (Réglages > Appareils et services > Entrées). La fin est annoncée
+  dans le chat (message + bip) et à la voix (Bubble.exe), même sans Home Assistant.
+- Calendrier : "mon agenda aujourd'hui / demain / cette semaine", "résume ma semaine",
+  "ajoute un rendez-vous demain à 14h chez le dentiste" (calendrier Home Assistant qui accepte
+  l'ajout : Calendrier local, Google...). Sans Home Assistant : fichier .ics en lecture
+  (%APPDATA%\Bubble\agenda.ics).
+Sans Home Assistant, la musique passe par YouTube Music / ton dossier / les radios (musique.py,
+réglages dans %APPDATA%\Bubble\musique.json) et le son sort sur la sortie audio par défaut de Windows.
+
+SANS HOME ASSISTANT
+- Rappels : "rappelle-moi dans 20 minutes d'appeler Paul", "réveille-moi à 7h30".
+- Listes et notes : "ajoute du lait à ma liste", "ma liste", "retire le lait de ma liste", "prends note que ...".
+- Calculs, conversions, dates : "combien font 12*(3+4)", "5 km en miles", "dans combien de jours est Noël".
+- Mes documents : mets tes PDF/.txt/.docx dans %APPDATA%\Bubble\documents puis "/doc où est ...".
+- Traduction : "traduis en anglais : ...".
+- Mémoire : quand une conversation devient longue, les anciens échanges sont résumés automatiquement.
+- Sources en ligne : Wikipédia, Wikivoyage ("que voir à Lisbonne"), Wiktionnaire ("que signifie ..."),
+  Wikidata ("cherche sur wikidata ..."), actualités, météo, sorties à Paris.
+
+MUSIQUE SUR TON PC (casque) - IMPORTANT
+Par défaut, la musique sort sur CE PC (sortie audio par défaut de Windows = ton casque s'il est celui
+choisi dans Windows). Bubble n'utilise une enceinte de la maison que si tu dis « joue sur le salon » ;
+« mets la musique sur mon casque / mon PC » revient sur le PC.
+Pour que la lecture démarre toute seule sur le PC, installe (gratuits, open source) :
+  - mpv  (mpv.io, version Windows) ;  - yt-dlp.exe (github.com/yt-dlp/yt-dlp/releases) dans le même dossier que mpv.exe.
+Si mpv n'est pas dans le PATH : %APPDATA%\Bubble\musique.json -> {"mpv": "C:\\chemin\\mpv.exe"}
+Alors : pause, suivant, précédent, volume, "qu'est-ce qui joue" marchent aussi. Sans mpv, Bubble ouvre
+YouTube Music dans le navigateur (il faut appuyer sur lecture).

@@ -1,0 +1,32 @@
+﻿# Générés par l'installeur
+installeur/staging/
+installeur/sortie/
+env/
+mpv/
+__pycache__/
+*.pyc
+
+# Données personnelles et secrets
+*.npy
+visages/
+voix_connues/
+face_database.npy
+etat_visage.txt
+etat_camera.txt
+home_assistant.json
+reseau.json
+musique.json
+*.pem
+*.key
+*.crt
+cookies.txt
+*.log
+
+# Gros fichiers
+*.gguf
+*.safetensors
+*.zip
+*.7z
+*.exe
+
+photo_test_ia/

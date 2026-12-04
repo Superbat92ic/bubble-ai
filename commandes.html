@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080a0f">
+    <title>Commandes de BUBBLE</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            background: #080a0f;
+            color: #e8edf5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(35, 67, 99, 0.22), transparent 55%),
+                #080a0f;
+        }
+
+        .page {
+            width: min(1050px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 56px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0 0 22px;
+            border-bottom: 1px solid rgba(50, 59, 72, 0.75);
+        }
+
+        .brand {
+            font-size: clamp(24px, 4vw, 32px);
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.45);
+        }
+
+        .back-link {
+            display: inline-block;
+            padding: 9px 13px;
+            border: 1px solid #2d4258;
+            border-radius: 8px;
+            background: rgba(22, 40, 60, 0.9);
+            color: #e9f3ff;
+            font-size: 12px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .back-link:hover {
+            background: rgba(32, 57, 82, 0.98);
+            border-color: #426383;
+        }
+
+        .intro {
+            padding: 34px 0 24px;
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: clamp(28px, 5vw, 42px);
+            letter-spacing: 0.02em;
+        }
+
+        .intro p {
+            max-width: 760px;
+            margin: 0;
+            color: #aab5c5;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .notice {
+            margin: 18px 0 28px;
+            padding: 14px 16px;
+            border: 1px solid rgba(74, 105, 137, 0.65);
+            border-radius: 10px;
+            background: rgba(18, 31, 46, 0.72);
+            color: #c9d8e9;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        .section {
+            margin-top: 26px;
+            padding: 20px;
+            border: 1px solid rgba(38, 48, 60, 0.95);
+            border-radius: 13px;
+            background: rgba(17, 24, 33, 0.86);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+        }
+
+        h2 {
+            margin: 0 0 15px;
+            color: #8caecc;
+            font-size: 15px;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+        }
+
+        h3 {
+            margin: 20px 0 9px;
+            color: #d7e5f4;
+            font-size: 14px;
+        }
+
+        p, li {
+            color: #c0cad8;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        p { margin: 8px 0; }
+
+        ul {
+            margin: 8px 0 0;
+            padding-left: 21px;
+        }
+
+        li + li { margin-top: 5px; }
+
+        .command-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .command {
+            min-width: 0;
+            padding: 13px 14px;
+            border: 1px solid rgba(45, 66, 88, 0.78);
+            border-radius: 9px;
+            background: rgba(12, 19, 28, 0.72);
+        }
+
+        .command-name {
+            display: block;
+            margin-bottom: 6px;
+            color: #8caecc;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .phrase {
+            display: block;
+            color: #f0f5fb;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .quote { color: #f0f5fb; font-weight: 600; }
+        .muted { color: #8f9caf; }
+
+        .voice-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .voice {
+            padding: 10px 12px;
+            border: 1px solid rgba(45, 66, 88, 0.72);
+            border-radius: 8px;
+            background: rgba(12, 19, 28, 0.68);
+            color: #c8d4e2;
+            font-size: 12px;
+        }
+
+        .voice strong {
+            display: inline-block;
+            min-width: 20px;
+            color: #72e6a2;
+        }
+
+        .key-list {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 8px 18px;
+            margin-top: 12px;
+        }
+
+        .key-item {
+            padding: 11px 12px;
+            border-left: 2px solid #426383;
+            background: rgba(12, 19, 28, 0.58);
+            color: #d7e0ec;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .key-item strong { color: #f0f5fb; }
+
+        .footer-note {
+            margin-top: 24px;
+            color: #78879a;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .page { width: min(100% - 22px, 1050px); padding-top: 18px; }
+            header { align-items: flex-start; }
+            .command-grid, .key-list { grid-template-columns: 1fr; }
+            .voice-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .section { padding: 16px; }
+        }
+
+        @media (max-width: 380px) {
+            header { flex-direction: column; }
+            .voice-list { grid-template-columns: 1fr; }
+        }
+    </style>
+	<link rel="icon" type="image/x-icon" href="pixil-frame-0-_1_.ico">
+</head>
+<body>
+    <div class="page">
+        <header>
+            <div class="brand">BUBBLE</div>
+            <a class="back-link" href="index.html">← Retour à BUBBLE</a>
+        </header>
+
+        <main>
+            <section class="intro">
+                <h1>Commandes de BUBBLE</h1>
+                <p>Retrouve ici les phrases et mots-clés permettant de piloter Bubble à la voix ou à l'écrit : voix, maison, musique, rappels, agenda, listes, calculs, recherche sur Internet, documents et images.</p>
+            </section>
+
+            <div class="notice">
+                <strong>Important — phrases exactes :</strong> pour les commandes listées comme exactes, un mot mal compris, ajouté ou oublié peut bloquer la commande. La ponctuation, les accents et les majuscules ne comptent pas. N'ajoute pas « Bubble », sauf pour les commandes 🧠.
+            </div>
+
+            <div class="notice">
+                <strong>Nouveau :</strong> dans le chat, le bouton <strong>⋮</strong> à côté de la zone de texte regroupe les fichiers, la recherche web, les images et la recherche dans tes documents. Les phrases ci-dessous marchent à l'écrit et, avec Bubble.exe, à la voix.
+            </div>
+
+            <section class="section">
+                <h2>Phrases exactes</h2>
+                <div class="command-grid">
+                    <div class="command">
+                        <span class="command-name">Arrêter ¹</span>
+                        <span class="phrase">« Arrête-toi » · « Stop » · « Tais-toi » · « Au revoir »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">Menu des voix ¹</span>
+                        <span class="phrase">« Menu des voix » · « Change de voix »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">Choisir dans ce menu ¹</span>
+                        <span class="phrase">« Numéro deux »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">🧠 Voir les souvenirs</span>
+                        <span class="phrase">« Qu'est-ce que tu as retenu » · « Liste tes souvenirs »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">🧠 Effacer la conversation</span>
+                        <span class="phrase">« Nouvelle conversation » · « Oublie la conversation »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">🧠 Effacer un souvenir et la conversation</span>
+                        <span class="phrase">« Oublie le dernier souvenir »</span>
+                    </div>
+                    <div class="command">
+                        <span class="command-name">🧠 Tout effacer, sans confirmation</span>
+                        <span class="phrase">« Efface toute ta mémoire »</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Voix disponibles ¹</h2>
+                <div class="voice-list">
+                    <div class="voice"><strong>1</strong> Normal</div>
+                    <div class="voice"><strong>2</strong> Robot</div>
+                    <div class="voice"><strong>3</strong> Droïde</div>
+                    <div class="voice"><strong>4</strong> Ordinateur</div>
+                    <div class="voice"><strong>5</strong> Méga robot</div>
+                    <div class="voice"><strong>6</strong> Kawaii</div>
+                    <div class="voice"><strong>7</strong> Siwis</div>
+                    <div class="voice"><strong>8</strong> UPMC</div>
+                    <div class="voice"><strong>9</strong> Claude</div>
+                </div>
+                <p class="muted">¹ Ces commandes et cette liste de voix sont disponibles avec <strong>Bubble.exe</strong> seulement.</p>
+            </section>
+
+            <section class="section">
+                <h2>Début de phrase imposé pour 🧠</h2>
+                <p>Pour donner une information à retenir, commence obligatoirement ta phrase par l'une de ces expressions, suivie de l'information :</p>
+                <div class="command-grid">
+                    <div class="command"><span class="phrase">« Retiens que… »</span></div>
+                    <div class="command"><span class="phrase">« Souviens-toi que… »</span></div>
+                    <div class="command"><span class="phrase">« Note que… »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Mots-clés obligatoires</h2>
+                <p>Pour ces commandes, la formulation peut être plus libre, mais les mots-clés indiqués doivent être présents.</p>
+
+                <div class="key-list">
+                    <div class="key-item"><strong>Allumer</strong><br>« Allume la lampe »<br><span class="muted">Mots requis : « allume » + « lampe » ou « lumière ».</span></div>
+                    <div class="key-item"><strong>Éteindre</strong><br>« Éteins la lampe »<br><span class="muted">Mots requis : « éteins » + « lampe » ou « lumière ».</span></div>
+                    <div class="key-item"><strong>État de la lampe</strong><br>« Est-ce que la lampe est allumée ? »<br><span class="muted">Mots requis : « lampe » + « allumée », « éteinte » ou « état ».</span></div>
+                    <div class="key-item"><strong>Changer de voix</strong><br>« Mets la voix robot »<br><span class="muted">Mots requis : un ordre comme « mets » + « voix » + le nom de la voix.</span></div>
+                    <div class="key-item"><strong>Liste des voix</strong><br>« Liste des voix »<br><span class="muted">Ces mots doivent être prononcés à la suite.</span></div>
+                    <div class="key-item"><strong>Créer un profil vocal ¹</strong><br>« Enregistre ma voix »<br><span class="muted">Ces mots doivent être prononcés à la suite ; suis ensuite les consignes.</span></div>
+                </div>
+
+                <h3>Mots qui bloquent certaines commandes</h3>
+                <p>« Pas » ou « jamais » bloque les ordres de la lampe et la création d'un profil. « Pas », « jamais » ou « ma » bloque le changement et la liste des voix.</p>
+            </section>
+
+            <section class="section">
+                <h2>Questions sur la maison</h2>
+                <p>Les questions suivantes peuvent être formulées librement.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Météo dehors</span><span class="phrase">« Quel temps fait-il dehors ? » puis « Et demain ? »</span></div>
+                    <div class="command"><span class="command-name">Station ESP32</span><span class="phrase">« Quelle est la température de la station ? »</span></div>
+                    <div class="command"><span class="command-name">Imprimante</span><span class="phrase">« Quel est le niveau de toner ? »</span></div>
+                    <div class="command"><span class="command-name">Électricité</span><span class="phrase">« Quelle est la consommation ? »</span></div>
+                    <div class="command"><span class="command-name">Internet</span><span class="phrase">« Comment va la Livebox ? »</span></div>
+                    <div class="command"><span class="command-name">Mouvement</span><span class="phrase">« Y a-t-il un mouvement ? »</span></div>
+                    <div class="command"><span class="command-name">Télé</span><span class="phrase">« La télé est-elle allumée ? »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Musique</h2>
+                <p>Par défaut la musique sort sur ton PC (casque), avec mpv. Une enceinte de la maison n'est utilisée que si tu la choisis.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Jouer</span><span class="phrase">« Joue Queen » · « Mets de la musique de Daft Punk » · « Mets la playlist sport » · « Mets la radio FIP »</span></div>
+                    <div class="command"><span class="command-name">Contrôles</span><span class="phrase">« Pause la musique » · « Reprends la musique » · « Musique suivante » · « Musique précédente » · « Arrête la musique »</span></div>
+                    <div class="command"><span class="command-name">Volume</span><span class="phrase">« Mets le volume de la musique à 30 » · « Monte le volume » · « Baisse le volume »</span></div>
+                    <div class="command"><span class="command-name">Quoi ?</span><span class="phrase">« Qu'est-ce qui joue ? »</span></div>
+                    <div class="command"><span class="command-name">Playlists</span><span class="phrase">« Enregistre ma playlist sport : https://music.youtube.com/playlist?list=… » · « Mes playlists »</span></div>
+                    <div class="command"><span class="command-name">Choisir la sortie</span><span class="phrase">« Quels sont mes lecteurs » · « Joue sur le salon » · « Mets la musique sur mon PC » (ou « sur mon casque »)</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Rappels, minuteurs, réveils</h2>
+                <p>Les fins sont annoncées dans le chat (message + bip) et à voix haute avec Bubble.exe.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Minuteur</span><span class="phrase">« Mets un minuteur de 10 minutes » · « Minuteur 1h30 »</span></div>
+                    <div class="command"><span class="command-name">Rappel</span><span class="phrase">« Rappelle-moi dans 20 minutes d'appeler Paul » · « Rappelle-moi demain à 9h de sortir les poubelles »</span></div>
+                    <div class="command"><span class="command-name">Réveil</span><span class="phrase">« Réveille-moi à 7h30 »</span></div>
+                    <div class="command"><span class="command-name">Gérer</span><span class="phrase">« Mes rappels » · « Combien de temps reste-t-il sur le minuteur ? » · « Annule mes minuteurs »</span></div>
+                    <div class="command"><span class="command-name">Home Assistant</span><span class="phrase">« Mets le minuteur en pause » · « Reprends le minuteur » (entrées « Minuteur » de Home Assistant)</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Agenda et calendrier</h2>
+                <p>Calendrier de Home Assistant, ou fichier agenda.ics en lecture seule sans Home Assistant.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Consulter</span><span class="phrase">« Mon agenda aujourd'hui » · « Qu'est-ce que j'ai demain ? » · « Mon agenda cette semaine »</span></div>
+                    <div class="command"><span class="command-name">Résumer</span><span class="phrase">« Résume ma journée » · « Résume ma semaine »</span></div>
+                    <div class="command"><span class="command-name">Ajouter</span><span class="phrase">« Ajoute un rendez-vous demain à 14h chez le dentiste » · « Ajoute un rdv le 12 décembre à 9h30 pendant 30 minutes coiffeur »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Listes et notes</h2>
+                <p>Enregistrées sur ton PC, consultables dans le chat.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Ajouter</span><span class="phrase">« Ajoute du lait à ma liste » · « Ajoute acheter un cadeau à ma liste de tâches »</span></div>
+                    <div class="command"><span class="command-name">Voir</span><span class="phrase">« Qu'est-ce qu'il y a sur ma liste ? » · « Ma liste de courses »</span></div>
+                    <div class="command"><span class="command-name">Retirer / vider</span><span class="phrase">« Retire le lait de ma liste » · « Vide ma liste »</span></div>
+                    <div class="command"><span class="command-name">Notes</span><span class="phrase">« Prends note que le code est 4821 » · « Mes notes »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Calculs, conversions, dates</h2>
+                <p>Calculés par Bubble, pas par le modèle : le résultat est exact.</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Calcul</span><span class="phrase">« Combien font 12*(3+4) ? » · « Calcule 15 % de 80 » · « 1000 plus 250 moins 30 »</span></div>
+                    <div class="command"><span class="command-name">Conversion</span><span class="phrase">« Convertis 5 km en miles » · « 20 °C en Fahrenheit » · « Combien de cl dans 2 litres ? »</span></div>
+                    <div class="command"><span class="command-name">Dates</span><span class="phrase">« Dans combien de jours est Noël ? » · « Quelle date serons-nous dans 45 jours ? » · « Quel jour était le 14 juillet 1789 ? »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Internet (seulement quand tu le demandes)</h2>
+                <p>Bubble marche sans Internet. Il ne cherche en ligne que sur demande, puis cite ses sources (liens sous la réponse dans le chat, noms à la voix).</p>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Wikipédia / web</span><span class="phrase">« Cherche sur Wikipédia la tour Eiffel » · « D'après Internet, … » · « /web … » (ou ⋮ → Chercher sur Internet)</span></div>
+                    <div class="command"><span class="command-name">Dictionnaire</span><span class="phrase">« Que signifie ubiquité ? » · « Définition de procrastination »</span></div>
+                    <div class="command"><span class="command-name">Voyage</span><span class="phrase">« Que voir à Lisbonne ? » · « Guide de voyage Kyoto »</span></div>
+                    <div class="command"><span class="command-name">Wikidata</span><span class="phrase">« Cherche sur Wikidata Tour Eiffel »</span></div>
+                    <div class="command"><span class="command-name">Actualités</span><span class="phrase">« Les actualités » · « Les dernières infos sur … » (franceinfo, France 24, RFI, Le Monde)</span></div>
+                    <div class="command"><span class="command-name">Météo en ligne</span><span class="phrase">« La météo » (Paris) · « La météo à Lyon » (Open-Meteo)</span></div>
+                    <div class="command"><span class="command-name">Sorties à Paris</span><span class="phrase">« Que faire à Paris ce week-end ? » (Open Data Paris)</span></div>
+                    <div class="command"><span class="command-name">Sources</span><span class="phrase">« Quelles sont tes sources ? »</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Mes documents, images, traduction</h2>
+                <div class="command-grid">
+                    <div class="command"><span class="command-name">Mes documents</span><span class="phrase">Dépose PDF, .txt, .docx dans %APPDATA%\Bubble\documents puis : « /doc où est la clé du coffre ? » · « Dans mes documents, … »</span></div>
+                    <div class="command"><span class="command-name">Image</span><span class="phrase">« Dessine-moi un chat roux » · « /image un chat roux » (ou ⋮ → Créer une image)</span></div>
+                    <div class="command"><span class="command-name">Traduction</span><span class="phrase">« Traduis en anglais : bonjour tout le monde » · « Comment dit-on merci en japonais ? »</span></div>
+                    <div class="command"><span class="command-name">Fichiers (chat)</span><span class="phrase">⋮ → Joindre un fichier : images, code, .txt, .docx, .pdf</span></div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Utilisation selon le mode</h2>
+                <p><strong>Avec Bubble.exe :</strong> les commandes marquées ¹ sont disponibles.</p>
+                <p><strong>En Wi-Fi :</strong> utilise le bouton 🎤 pour parler et le menu de la page pour choisir une voix. La voix « Claude » n'y est pas disponible.</p>
+            </section>
+        </main>
+
+        <div class="footer-note">Aide-mémoire des commandes de BUBBLE</div>
+    </div>
+</body>
+</html>
