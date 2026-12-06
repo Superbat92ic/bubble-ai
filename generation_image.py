@@ -8,7 +8,7 @@ le programme « sd-cli » de stable-diffusion.cpp.
 Installation (une fois) :
   1. Télécharge sur https://github.com/leejet/stable-diffusion.cpp/releases le
      fichier  sd-master-...-bin-win-cpu-x64.zip  (le plus récent).
-  2. Extrais-le dans le dossier  sd  de Bubble (C:\\Users\\bapti\\bubble_complet\\sd),
+  2. Extrais-le dans le dossier  sd  de Bubble (dossier sd du programme),
      de sorte que sd\\sd-cli.exe existe (sd.exe sur d'anciennes versions : accepté).
   3. Le modèle .gguf de LM Studio est retrouvé tout seul.
 
@@ -32,7 +32,8 @@ DOSSIER_IMAGES = os.path.join(APPDATA, "Bubble", "images")
 
 TAILLE = 512                 # SD 1.5 est entraîné pour 512 x 512
 PAS = int(os.environ.get("BUBBLE_SD_PAS", "20"))
-DELAI_MAXIMUM = 25 * 60
+DELAI_MAXIMUM = 60 * 60       # Z-Image sur processeur seul peut prendre 20 à 30 minutes
+TAILLE_ZIMAGE = int(os.environ.get("BUBBLE_ZIMAGE_TAILLE", "512"))   # 384 : environ 2 fois plus rapide
 NEGATIF = ("lowres, blurry, bad anatomy, bad hands, extra fingers, deformed, "
            "text, watermark, signature, cropped, out of frame, tiny subject, distant, empty background, oversaturated, "
            "worst quality, low quality")
@@ -195,7 +196,8 @@ def _moteur_zimage():
     """
     if os.environ.get("BUBBLE_ZIMAGE") == "0":
         return None
-    sd = [os.path.join(DOSSIER_APP, "sd")]
+    # sd du programme, puis %APPDATA%\\Bubble\\sd (survit aux mises à jour et à la réinstallation)
+    sd = [os.path.join(DOSSIER_APP, "sd"), os.path.join(APPDATA, "Bubble", "sd")]
     lm = [os.path.join(os.path.expanduser("~"), ".lmstudio", "models"),
           os.path.join(os.path.expanduser("~"), ".cache", "lm-studio", "models")]
     modele = vae = texte = None
@@ -211,7 +213,7 @@ def _moteur_zimage():
         if nom.endswith(".gguf") and re.search(r"qwen3(?![.\d])", nom) and "4b" in nom \
                 and not re.search(r"mmproj|vl|coder", nom) \
                 and not re.search(r"z[-_]?image[-_]turbo[-_]q\d", nom):
-            candidats.append((0 if chemin.startswith(sd[0]) else 1,
+            candidats.append((0 if chemin.startswith(tuple(sd)) else 1,
                               0 if re.search(r"z[-_]?image", nom) else 1, chemin))
     if candidats:
         texte = min(candidats)[2]
@@ -252,8 +254,15 @@ def generer(prompt, progression=None, graine=None, taille=TAILLE, extra=(), mote
     """
     programme = trouver_sd()
     nom_moteur, arguments = (moteur or moteur_actuel())
+    if nom_moteur == "zimage":
+        taille = min(taille, TAILLE_ZIMAGE)
     os.makedirs(DOSSIER_IMAGES, exist_ok=True)
     sortie = os.path.join(DOSSIER_IMAGES, uuid.uuid4().hex + ".png")
+    # Z-Image plante souvent APRÈS les étapes (8/8), au décodage final de l'image, faute de mémoire :
+    # le décodage par morceaux (--vae-tiling) évite ça sur un PC sans carte graphique.
+    extra = list(extra)
+    if nom_moteur == "zimage" and "--vae-tiling" not in extra and accepte(programme, "--vae-tiling"):
+        extra.append("--vae-tiling")
     commande = [programme, *arguments,
                 "-p", prompt if nom_moteur == "zimage" else f"{prompt}, {STYLE}",
                 "-o", sortie, "-W", str(taille), "-H", str(taille),
@@ -296,8 +305,10 @@ def generer(prompt, progression=None, graine=None, taille=TAILLE, extra=(), mote
             raise ErreurImage(
                 "Le dessin a échoué (code " + str(processus.returncode) + "). Détail : " + fin,
                 memoire=bool(re.search(
-                    r"capacity exceeded|out of memory|workspace allocation|weight preparation|bad_alloc|memory",
+                    r"capacity exceeded|out of memory|workspace allocation|weight preparation|bad_alloc|memory|"
+                    r"compute failed|prompt encoding failed|\(graph\) failed",
                     fin, flags=re.IGNORECASE)))
+        DERNIER_MOTEUR[0] = nom_moteur
         return sortie
     except BaseException:
         if processus and processus.poll() is None:
@@ -307,6 +318,8 @@ def generer(prompt, progression=None, graine=None, taille=TAILLE, extra=(), mote
     finally:
         verrou.release()
 
+
+DERNIER_MOTEUR = [None]     # moteur qui a réellement dessiné la dernière image ("zimage" ou "sd15")
 
 _options = {}
 
@@ -379,6 +392,14 @@ def generer_avec_secours(prompt, progression=None, liberer=None, journal=None, a
     try:
         return generer(prompt, progression, taille=384, extra=extra)
     except ErreurImage as erreur:
+        if _moteur_zimage():            # dernier recours : SD 1.5, bien plus léger
+            try:
+                moteur = sd15()
+                if journal:
+                    journal(f"Z-Image impossible sur ce PC ({erreur}) : SD 1.5")
+                return generer(prompt, progression, moteur=moteur)
+            except ErreurImage:
+                pass
         raise ErreurImage(
             "Le programme de dessin manque de mémoire, même en petit. Ferme d'autres programmes "
             "(navigateur...) et réessaie. Détail : " + str(erreur), memoire=True) from premiere

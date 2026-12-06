@@ -1,0 +1,25 @@
+TEST D'ACE-STEP 1.5 (musique par IA, licence MIT) -- hors Bubble
+================================================================
+But : savoir si ton PC (sans carte graphique dédiée) peut générer de la musique, et en combien de temps.
+Rien n'est branché à Bubble pour l'instant.
+
+1) PowerShell, dans ce dossier :
+     powershell -ExecutionPolicy Bypass -File .\1_installer_acestep.ps1
+   (installe uv, télécharge ACE-Step, installe PyTorch... plusieurs Go, 10-20 min, une seule fois)
+2) Puis :
+     powershell -ExecutionPolicy Bypass -File .\2_tester_musique.ps1
+   Le 1er lancement télécharge les modèles (plusieurs Go de plus). Il génère 30 s de rock instrumental,
+   affiche le temps, enregistre Bureau\test_acestep.mp3 et l'ouvre.
+   Autre durée / style (description en anglais) :
+     .\2_tester_musique.ps1 -Duree 20 -Description "calm piano, lo-fi, instrumental"
+
+Ferme Bubble et LM Studio avant (la mémoire est comptée). L'API s'arrête toute seule à la fin du test.
+
+Ce qui est vérifié / non vérifié
+ - Vérifié : la façon d'appeler l'API (/release_task, /query_result, /v1/audio) d'après la doc d'ACE-Step ;
+   mon script de test marche contre un faux serveur.
+ - Non vérifié : l'installation et le fonctionnement réels sur ton PC. La page d'ACE-Step annonce un
+   support du processeur seul (CPU) mais recommande une carte graphique : attends-toi à un temps long.
+ - Si c'est trop lent (plus de ~15 min pour 30 s), on laisse tomber : mesure et renvoie-moi le résultat.
+ - Pour tout supprimer : effacer le dossier %LOCALAPPDATA%\Bubble\acestep (et le cache des modèles ~\.cache).
+Sources : https://github.com/ACE-Step/ACE-Step-1.5 , https://huggingface.co/ACE-Step/acestep-v15-base

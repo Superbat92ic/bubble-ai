@@ -122,6 +122,52 @@ def message_erreur(texte):
             pass
 
 
+_JOB = None
+
+
+def tuer_avec_bubble():
+    """Windows : tout programme lancé par Bubble (mpv, sd-cli, yt-dlp, reconnaissance, fenêtre...)
+    s'arrête avec lui, même si Bubble est tué depuis le Gestionnaire des tâches."""
+    global _JOB
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class BASIC(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class IO(ctypes.Structure):
+            _fields_ = [(n, ctypes.c_uint64) for n in (
+                "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+        class ETENDU(ctypes.Structure):
+            _fields_ = [("Basic", BASIC), ("Io", IO), ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateJobObjectW.restype = wintypes.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        job = k.CreateJobObjectW(None, None)
+        info = ETENDU()
+        info.Basic.LimitFlags = 0x2000                    # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+        k.AssignProcessToJobObject(job, k.GetCurrentProcess())
+        _JOB = job                                        # garde le « job » ouvert tant que Bubble tourne
+    except Exception:
+        pass
+
+
 def ouvrir_fenetre(adresse):
     """Une seule fenêtre : Edge ou Chrome en mode « application » (sans barre d'onglets), sinon le navigateur."""
     import subprocess
@@ -134,12 +180,17 @@ def ouvrir_fenetre(adresse):
     for programme in candidats:
         if os.path.isfile(programme):
             try:
-                subprocess.Popen([programme, f"--app={adresse}", "--window-size=1100,800"],
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                return
+                # Profil à part : cette fenêtre est un programme indépendant, qu'on peut surveiller
+                # (fermer la fenêtre = arrêter Bubble) sans toucher à ton Edge / Chrome habituel.
+                return subprocess.Popen(
+                    [programme, f"--app={adresse}", "--window-size=1100,800",
+                     "--user-data-dir=" + os.path.join(CONFIG, "fenetre"),
+                     "--no-first-run", "--no-default-browser-check", "--disable-background-mode"],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except OSError:
                 continue
     webbrowser.open(adresse)
+    return None
 
 
 echecs = {}                     # adresse -> (nombre, heure du dernier)
@@ -347,6 +398,7 @@ def bubble_exe_ouvert():
 
 
 def main():
+    tuer_avec_bubble()
     pc_seulement = "--pc" in sys.argv
     page_pc = f"http://127.0.0.1:{PORT_PC}"
     preparer_journal()
@@ -383,6 +435,8 @@ def main():
             sys.exit(f"Impossible d'ouvrir le port {PORT} (déjà lancé ?) : {erreur}")
         threading.Thread(target=serveur_wifi.serve_forever, daemon=True).start()
 
+    lm_deja_lance = port_occupe(1234)      # LM Studio tournait-il avant Bubble ?
+
     def demarrer_modele():
         try:
             modeles_llm.demarrer_serveur()
@@ -418,8 +472,20 @@ def main():
         CONSOLE.write("Arrêt : Ctrl+C\n\n")
         CONSOLE.flush()
 
+    def fenetre_surveillee():
+        time.sleep(0.8)
+        debut = time.monotonic()
+        fenetre = ouvrir_fenetre(page_pc + ("/?acces=1" if serveur_wifi else ""))
+        if fenetre is None:
+            return
+        fenetre.wait()
+        # Fermer la fenêtre arrête Bubble (sauf si elle s'est refermée aussitôt : navigateur déjà ouvert).
+        if time.monotonic() - debut > 5 and web.ARRET[0]:
+            agent.journaliser("Fenêtre fermée : arrêt de Bubble.")
+            web.ARRET[0]()
+
     if "--sans-navigateur" not in sys.argv:
-        threading.Timer(0.8, ouvrir_fenetre, (page_pc + ("/?acces=1" if serveur_wifi else ""),)).start()
+        threading.Thread(target=fenetre_surveillee, daemon=True).start()
 
     try:
         serveur_pc.serve_forever()
@@ -428,18 +494,46 @@ def main():
     finally:
         agent.arret_extensions.set()
         agent.reveil_tests.set()
-        with agent.verrou_camera:
-            agent.arreter_reconnaissance_faciale()
-        serveur_pc.server_close()
-        # Évite que ce modèle reste en mémoire à côté de Qwen avec Bubble.exe.
         try:
-            if any(i == "bubble-chat" for m in modeles_llm.lister() for i, _ in m["instances"]):
-                agent.executer_lms(agent.trouver_commande_lms(), "unload", "bubble-chat", timeout=60)
-        except Exception as erreur:
-            agent.journaliser(f"Modèle laissé en mémoire : {erreur}")
+            serveur_pc.server_close()
+        except Exception:
+            pass
         if serveur_wifi:
-            serveur_wifi.shutdown()
-            serveur_wifi.server_close()
+            try:
+                serveur_wifi.shutdown()
+                serveur_wifi.server_close()
+            except Exception:
+                pass
+        try:
+            import musique
+            musique.mpv_arreter()
+        except Exception:
+            pass
+        try:
+            import compositeur
+            compositeur._arreter_api()
+        except Exception:
+            pass
+        try:
+            with agent.verrou_camera:
+                agent.arreter_reconnaissance_faciale()
+        except Exception:
+            pass
+        # Libère la mémoire : modèles déchargés, et serveur LM Studio arrêté s'il a été lancé par Bubble.
+        try:
+            lms = agent.trouver_commande_lms()
+            agent.executer_lms(lms, "unload", "--all", timeout=30)
+            if not lm_deja_lance:
+                agent.executer_lms(lms, "server", "stop", timeout=30)
+        except Exception as erreur:
+            agent.journaliser(f"LM Studio non arrêté : {erreur}")
+        agent.journaliser("Bubble arrêté.")
+        try:
+            sys.stdout.flush()
+        except Exception:
+            pass
+        # Plus rien ne doit rester en arrière-plan : on termine le processus (et, avec lui, ses enfants).
+        os._exit(0)
 
 
 if __name__ == "__main__":

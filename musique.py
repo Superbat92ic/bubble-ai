@@ -6,7 +6,7 @@ haut-parleurs du PC) : change-la dans Windows pour choisir l'enceinte.
 Réglages dans %APPDATA%\\Bubble\\musique.json (tout est facultatif) :
   {"adresse_api": "http://127.0.0.1:26538",      # plugin « API Server » de l'appli YouTube Music
    "jeton": "",                                   # seulement si l'API demande une autorisation
-   "dossier": "C:\\\\Users\\\\bapti\\\\Music",         # ta musique locale
+   "dossier": "C:\\\\Users\\\\TOI\\\\Music",         # ta musique locale
    "playlists": {"sport": "https://music.youtube.com/playlist?list=..."}}
 Les playlists s'enregistrent aussi à la voix : « enregistre ma playlist sport : <adresse> ».
 """
@@ -17,6 +17,7 @@ import random
 import shutil
 import socket
 import subprocess
+import threading
 import time
 import re
 import unicodedata
@@ -24,6 +25,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+
+import compositeur
 
 APPDATA = os.environ.get("APPDATA", os.path.expanduser("~"))
 DOSSIER = os.path.join(APPDATA, "Bubble")
@@ -293,6 +296,8 @@ def _radio(nom):
 
 def jouer(demande, genre):
     """genre : "playlist", "musique" ou "radio"."""
+    if _client_actif():
+        return _client_jouer(demande, genre)
     config = configuration()
     playlists = {simple(k): v for k, v in (config.get("playlists") or {}).items() if isinstance(v, str)}
     cle = simple(demande)
@@ -339,6 +344,193 @@ def _en_cours():
 MUSIQUE = r"(?:musique|morceau|chanson|titre|lecture|son)"
 
 
+# ---------------------------------------------------------------- musique sur l'appareil qui appelle Bubble
+# Depuis un téléphone (ou tout navigateur autre que la page du PC), la musique est jouée PAR la page de
+# cet appareil : le serveur trouve les pistes (yt-dlp) et relaie le son ; la page lit, met en pause, etc.
+
+contexte = threading.local()     # .client (bool) : la demande vient d'un autre appareil ; .lecture : ordre pour la page
+_CACHE_URL = {}                  # ref -> (adresse du flux, heure)
+_VERROU_URL = threading.Lock()
+_REF_RECHERCHE = re.compile(r"^ytsearch1:[^\r\n]{2,120}$")     # « Artiste - Titre », résolu au moment de jouer
+_REF_OK = re.compile(r"^https://(?:(?:www|music|m)\.youtube\.com/watch\?v=|youtu\.be/)[A-Za-z0-9_-]{11}$")
+TEXTES_CLIENT = {"pause": "Musique en pause.", "stop": "J'ai arrêté la musique.", "reprendre": "C'est reparti.",
+                 "suivant": "Morceau suivant.", "precedent": "Morceau précédent.", "volume_plus": "Plus fort.",
+                 "volume_moins": "Moins fort.", "en_cours": "Le titre en cours est affiché sous la barre de saisie."}
+MESSAGE_YTDLP = ("Pour jouer la musique sur ton téléphone, il faut yt-dlp (l'installeur de Bubble le met avec mpv). "
+                 "Sinon, dis « joue ... sur mon PC ».")
+
+
+def _client_actif():
+    return bool(getattr(contexte, "client", False))
+
+
+def _envoyer_page(lecture, reponse):
+    contexte.lecture = lecture
+    return reponse
+
+
+def trouver_ytdlp():
+    choisi = str(configuration().get("ytdlp") or "")
+    if choisi and os.path.isfile(choisi):
+        return choisi
+    mpv = trouver_mpv()
+    if mpv:
+        for nom in ("yt-dlp.exe", "yt-dlp"):
+            chemin = os.path.join(os.path.dirname(mpv), nom)
+            if os.path.isfile(chemin):
+                return chemin
+    return shutil.which("yt-dlp") or shutil.which("yt-dlp.exe")
+
+
+def _ytdlp(arguments, delai):
+    exe = trouver_ytdlp()
+    if not exe:
+        raise FileNotFoundError("yt-dlp")
+    drapeaux = 0x08000000 if os.name == "nt" else 0          # pas de fenêtre noire
+    r = subprocess.run([exe, "--no-warnings", *arguments], capture_output=True, timeout=delai,
+                       creationflags=drapeaux)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode("utf-8", "replace").strip()[-300:] or "yt-dlp a échoué")
+    return r.stdout.decode("utf-8", "replace")
+
+
+def _pistes_ytdlp(source, maximum=30):
+    """[{titre, ref}] d'une recherche (ytsearch10:...) ou d'une playlist / vidéo YouTube."""
+    donnees = json.loads(_ytdlp(["--flat-playlist", "-J", "--playlist-end", str(maximum), source], 60))
+    entrees = donnees.get("entries") or [donnees]
+    pistes = []
+    for e in entrees:
+        if not isinstance(e, dict):
+            continue
+        identifiant = str(e.get("id") or "")
+        if len(identifiant) != 11:
+            continue
+        pistes.append({"titre": str(e.get("title") or "Morceau")[:120],
+                       "ref": "https://www.youtube.com/watch?v=" + identifiant})
+    return pistes[:maximum]
+
+
+def url_audio(ref):
+    """Adresse directe du flux audio d'un morceau YouTube (mise en cache 20 min)."""
+    if not (_REF_OK.match(str(ref or "")) or _REF_RECHERCHE.match(str(ref or ""))):
+        raise ValueError("Référence de morceau refusée.")
+    with _VERROU_URL:
+        connu = _CACHE_URL.get(ref)
+        if connu and time.time() - connu[1] < 1200:
+            return connu[0]
+        sortie = _ytdlp(["-g", "-f", "bestaudio[ext=m4a]/bestaudio", "--no-playlist", ref], 60)
+        for ligne in sortie.splitlines():
+            if ligne.startswith(("https://", "http://")):
+                _CACHE_URL[ref] = (ligne.strip(), time.time())
+                return ligne.strip()
+    raise RuntimeError("Aucun flux audio trouvé.")
+
+
+def _client_jouer(demande, genre):
+    demande = demande.strip()
+    config = configuration()
+    playlists = {simple(k): v for k, v in (config.get("playlists") or {}).items() if isinstance(v, str)}
+    cle = simple(demande)
+    if genre == "radio":
+        if not demande:
+            return "Quelle radio ? Par exemple : « mets la radio FIP »."
+        for base in RADIOS:
+            try:
+                requete = urllib.request.Request(
+                    base + "/json/stations/search?" + urllib.parse.urlencode(
+                        {"name": demande, "limit": 5, "order": "clickcount", "reverse": "true", "hidebroken": "true"}),
+                    headers={"User-Agent": "Bubble/1.0"})
+                with urllib.request.urlopen(requete, timeout=4) as r:
+                    stations = json.loads(r.read(300_000).decode("utf-8", "replace"))
+            except Exception:
+                continue
+            for st in stations:
+                flux = str(st.get("url_resolved") or "")
+                if flux.startswith("https://"):       # la page est en HTTPS : pas de flux http
+                    nom = str(st.get("name") or demande)
+                    return _envoyer_page({"pistes": [{"titre": nom, "url": flux}], "nom": nom},
+                                         f"Je lance la radio {nom} sur ton téléphone.")
+            return f"Je ne trouve pas de radio « {demande} » en HTTPS."
+        return "Je n'arrive pas à joindre l'annuaire de radios (pas de connexion ?)."
+    source, nom = None, demande
+    if cle in playlists:
+        source, nom = playlists[cle], f"ta playlist {demande}"
+    else:
+        for n, url in playlists.items():
+            if cle and n in cle:
+                source, nom = url, f"ta playlist {n}"
+                break
+    if source is None:
+        if not cle:
+            return ("Quelle musique ? Un artiste, un titre, ou le nom d'une de tes playlists."
+                    if genre == "musique" else "Quelle playlist ? Dis son nom (« mes playlists » pour les voir).")
+        source, nom = "ytsearch10:" + demande, f"« {demande} »"
+    elif not _url_autorisee(source):
+        return "Cette adresse n'est pas une adresse YouTube Music."
+    try:
+        pistes = _pistes_ytdlp(source)
+    except FileNotFoundError:
+        return MESSAGE_YTDLP
+    except Exception as erreur:
+        return f"Je n'arrive pas à trouver cette musique ({str(erreur)[:120]})."
+    if not pistes:
+        return f"Je ne trouve rien pour {nom}."
+    return _envoyer_page({"pistes": pistes, "nom": nom}, f"Je lance {nom} sur ton téléphone.")
+
+
+def _client_controle(action, argument=None):
+    if action == "volume":
+        return _envoyer_page({"commande": "volume", "valeur": argument}, f"Volume de la musique à {argument} %.")
+    return _envoyer_page({"commande": action}, TEXTES_CLIENT.get(action, "C'est fait."))
+
+
+# ---------------------------------------------------------------- playlist créée par l'IA
+
+CONSIGNE_PLAYLIST = ("Tu es un expert en musique. Crée une playlist de 12 morceaux réels, dans l'esprit de la demande "
+                     "ci-dessous. Mets d'abord les morceaux cités par la personne, puis des morceaux proches d'autres "
+                     "artistes (pas tous du même groupe). Réponds UNIQUEMENT par une liste, un morceau par ligne, au "
+                     "format « Artiste - Titre », sans numéro ni commentaire.\n\nDemande : ")
+
+
+def lire_liste(texte):
+    """Extrait les lignes « Artiste - Titre » de la réponse du modèle."""
+    morceaux, vus = [], set()
+    for ligne in str(texte or "").splitlines():
+        ligne = re.sub(r"^\s*(?:\d+\s*[.)]|[-*•])\s*", "", ligne).replace("**", "").strip().strip("\"«»“”'` ")
+        ligne = re.sub(r"\s+[–—]\s+", " - ", ligne)
+        if " - " not in ligne or not 4 <= len(ligne) <= 100 or ligne.endswith(":"):
+            continue
+        cle = simple(ligne)
+        if cle not in vus:
+            vus.add(cle)
+            morceaux.append(ligne)
+    return morceaux[:15]
+
+
+def _playlist_ia(original):
+    generer = getattr(contexte, "generer", None)
+    if generer is None:
+        return "Pour que je crée une playlist, utilise le chat de Bubble (page ou appli)."
+    try:
+        morceaux = lire_liste(generer(CONSIGNE_PLAYLIST + original))
+    except Exception as erreur:
+        return f"Je n'ai pas pu composer la playlist ({str(erreur)[:100]})."
+    if len(morceaux) < 3:
+        return "Je n'ai pas réussi à composer une liste propre. Réessaie, ou cite un ou deux morceaux de plus."
+    liste = "\n".join(f"{i}. {m}" for i, m in enumerate(morceaux, 1))
+    entete = f"Voici ta playlist ({len(morceaux)} morceaux) :\n{liste}\n\n"
+    if re.search(r"\b(?:sans la (?:jouer|lancer)|ne la (?:joue|lance) pas|juste la liste|seulement la liste)\b", simple(original)):
+        return entete.strip()
+    if _client_actif():
+        pistes = [{"titre": m, "ref": "ytsearch1:" + m} for m in morceaux]
+        if not trouver_ytdlp():
+            return entete + MESSAGE_YTDLP
+        return _envoyer_page({"pistes": pistes, "nom": "ta playlist"}, entete + "Je la lance sur ton téléphone.")
+    if mpv_lancer(["ytdl://ytsearch1:" + m for m in morceaux]):
+        return entete + "Je la lance sur ton PC."
+    return entete + ("mpv n'a pas démarré : " + (dernieres_erreurs_mpv() or "voir mpv.log") if trouver_mpv() else CONSEIL_MPV)
+
+
 def _lecteur_pc_nom():
     try:
         import ha_extensions
@@ -358,6 +550,10 @@ def _ha(action, argument=None):
 def _ou_local(ha_action, argument, local):
     """Une enceinte Home Assistant seulement si tu l'as choisie (« joue sur le salon ») ;
     sinon ce PC : lecture mpv en cours, ou l'appli YouTube Music."""
+    if _client_actif():
+        if ha_action == "jouer":
+            return jouer(argument[1], argument[0])
+        return _client_controle(ha_action, argument)
     reponse = _ha(ha_action, argument)
     if reponse is not None:
         return reponse
@@ -372,6 +568,24 @@ def traiter(texte):
     if not original or len(original) > 250:
         return None
     s = simple(original)
+    venait_du_telephone = _client_actif()
+    m_tel = re.match(r"^(.*?)\s*\b(?:sur|dans|avec|vers)\s+(?:mon |ma |ce |cet |cette |le |la |l )?"
+                     r"(?:telephone|portable|mobile|iphone|android|appareil|smartphone|tablette|ipad)$", s)
+    if m_tel and re.search(r"\b(?:mets|met|joue|lance|ecoute|passe|musique|radio|playlist)\b", m_tel.group(1)):
+        contexte.client = True
+        reste = re.sub(r"^(?:peux tu |tu peux |s il te plait )?(?:joue|mets|met|lance|ecoute|passe)"
+                       r"(?:\s+moi|\s+nous)?\s*(?:la musique|le son|de la musique|tout)?\s*", "", m_tel.group(1)).strip()
+        if not reste:
+            return "D'accord. Dis par exemple « joue du Queen » : depuis ce téléphone, la musique sort sur ce téléphone."
+        s = m_tel.group(1).strip()
+        venait_du_telephone = True
+    if re.match(r"^(?:peux tu |tu peux |s il te plait )?(?:cree|creer|fais|fait|prepare|preparer|genere|generer|invente|compose|"
+                r"construis|propose|monte)(?:\s+moi)?\s+(?:une?\s+)?(?:nouvelle\s+)?playlist\b", s):
+        return _playlist_ia(original)
+    ia = compositeur.traiter(original, s, _client_actif(), getattr(contexte, "generer", None),
+                            lambda chemin: bool(chemin) and mpv_lancer([chemin]))
+    if ia is not None:
+        return _envoyer_page(ia[1], ia[0]) if ia[1] else ia[0]
     m = re.match(r"^(?:enregistre|memorise|retiens|ajoute|sauvegarde)\s+(?:la |ma |une )?playlist\s+(.+?)\s*(?:est|:)?\s*(https?://\S+)\s*$",
                  re.sub(r"[’']", " ", original), re.IGNORECASE)
     if m:
@@ -401,6 +615,10 @@ def traiter(texte):
     if m_pc:
         reste = re.sub(r"^(?:peux tu |tu peux |s il te plait )?(?:joue|mets|met|lance|utilise|choisis|selectionne|passe|change)"
                        r"(?:\s+moi|\s+nous)?\s*(?:la musique|le son|de la musique|tout)?\s*", "", m_pc.group(1)).strip()
+        if venait_du_telephone:
+            contexte.client = False            # « sur mon PC » dit depuis le téléphone : on joue sur le PC
+            if not reste:
+                return "Pour jouer sur le PC, dis par exemple « joue Queen sur mon PC »."
         if not reste:                          # « mets la musique sur mon casque » : on choisit la sortie
             try:
                 import ha_extensions
@@ -422,9 +640,6 @@ def traiter(texte):
         reponse = _ha("choisir", m.group(1).strip())
         if reponse:
             return reponse
-    if re.match(r"^(?:peux tu |tu peux |s il te plait )?(?:compose|genere|cree|invente|fabrique|fais)\s+(?:moi\s+)?(?:une?\s+)?(?:musique|chanson|morceau|melodie)\b", s):
-        return ("Je ne compose pas de musique pour l'instant : les modèles open source existent mais sont trop "
-                "lourds pour un PC sans carte graphique. En revanche je peux jouer une playlist, ta musique ou une radio.")
     m = re.match(r"^(?:peux tu |tu peux |s il te plait )?(?:mets|met|mettre|joue|jouer|lance|lancer|demarre|ecoute|passe)\s+"
                  r"(?:moi\s+|nous\s+)?(?:de la |de l |du |des |la |le |ma |mon |une |un |un peu de )?"
                  r"(playlist|musique|radio|chanson|morceau|titre|album)\s*(?:de |du |des |d |sur |qui s appelle )?(.*)$", s)

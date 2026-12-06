@@ -13,6 +13,7 @@ targets:
       properties:
         CFBundleDisplayName: Bubble
         UILaunchScreen: {}
+        UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSMicrophoneUsageDescription: "Bubble utilise le micro pour la dictée vocale."
         NSLocalNetworkUsageDescription: "Bubble se connecte à ton PC sur le réseau local."

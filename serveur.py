@@ -12,6 +12,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import types
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,6 +39,7 @@ import discussion
 import documents
 import generation_image
 import modeles_llm
+import musique
 import outils_locaux
 import recherche_web
 from conversations import Conversations, IaSpecialisees, titre_court
@@ -232,7 +235,7 @@ def resumer_si_long(identifiant_conversation, identifiant, modele):
                 conversations.enregistrer(frais)
 
 
-def discuter(demande, envoyer, avec_son):
+def discuter(demande, envoyer, avec_son, distant=False):
     """Traite un message écrit ou dit. envoyer(évènement) répond au fur et à mesure."""
     texte = str(demande.get("texte", "")).strip()
     jeton = str(demande.get("jeton") or "")
@@ -279,7 +282,22 @@ def discuter(demande, envoyer, avec_son):
     envoyer({"t": "debut", "conversation": conversation["id"]})
     # Un long texte collé n'est jamais pris pour un ordre.
     sujet = None if code or jointes else generation_image.detecter_demande(texte)
+    # Depuis un autre appareil (téléphone...), la musique est jouée par cet appareil, pas par le PC.
+    musique.contexte.client = bool(distant)
+    musique.contexte.lecture = None
+
+    def generateur_playlist(consigne):
+        """Demande une liste de morceaux au modèle (utilisé par « crée-moi une playlist... »)."""
+        envoyer({"t": "etat", "texte": "Je compose ta playlist..."})
+        ident, ctx, mod = avec_attente(lambda: modeles_llm.assurer_charge(str(demande.get("modele") or "")),
+                                       envoyer, "Chargement du modèle...")
+        morceaux = []
+        discussion.generer(ident, ctx, mod, "Tu es un expert en musique. Tu réponds exactement dans le format demandé.",
+                           [], consigne, 0.7, 600, morceaux.append)
+        return "".join(morceaux)
+    musique.contexte.generer = generateur_playlist
     local = None if code or jointes or sujet is not None else outils_locaux.traiter(texte)
+    lecture_page, musique.contexte.lecture = musique.contexte.lecture, None
     web = None if local or jointes or sujet is not None else recherche_web.detecter(texte)
     if web is not None:
         if not web["requete"] and web["mode"] in ("web", "wikipedia", "wikivoyage", "wiktionnaire", "wikidata"):
@@ -322,7 +340,7 @@ def discuter(demande, envoyer, avec_son):
         conversation["modele"] = modele["cle"]
         if sujet is not None:
             reponse, piece_image = dessiner(sujet, identifiant, modele, envoyer)
-            nom_modele = "Stable Diffusion 1.5"
+            nom_modele = "Z-Image Turbo" if generation_image.DERNIER_MOTEUR[0] == "zimage" else "Stable Diffusion 1.5"
             pieces_reponse = [piece_image]
         else:
             envoyer({"t": "etat", "texte": f"{nom_modele} réfléchit..."})
@@ -385,7 +403,7 @@ def discuter(demande, envoyer, avec_son):
         audio = synthetiser(reponse)
     envoyer({"t": "fin", "reponse": reponse, "audio": audio, "modele": nom_modele,
              "identite": identite, "coupee": coupee, "pieces": pieces_reponse,
-             "sources": sources, "web_note": note_web, "web": web is not None, "tronque": bool(infos.get("tronque")), "boucle": bool(infos.get("boucle")),
+             "sources": sources, "lecture": lecture_page, "web_note": note_web, "web": web is not None, "tronque": bool(infos.get("tronque")), "boucle": bool(infos.get("boucle")),
              "sans_son": bool(avec_son and not code and not audio and not pieces_reponse)})
 
     if identifiant and not coupee:
@@ -518,6 +536,11 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 except OSError:
                     texte = ""
                 return self.envoyer(200, {"texte": texte})
+            if chemin == "/api/musique_ia/fichier":
+                requete = parse_qs(adresse.query)
+                return self.fichier_musique_ia(requete.get("nom", [""])[0], "telecharger" in requete)
+            if chemin == "/api/musique/flux":
+                return self.flux_musique(parse_qs(adresse.query).get("ref", [""])[0])
             if chemin == "/api/rappels":
                 return self.envoyer(200, {"rappels": outils_locaux.rappels_dus()})
             if chemin == "/api/ias":
@@ -546,6 +569,96 @@ class Gestionnaire(BaseHTTPRequestHandler):
             agent.journaliser(f"Erreur serveur : {type(erreur).__name__}: {erreur}")
             return self.envoyer(500, {"erreur": "Erreur interne : voir agent.log."})
         self.envoyer(404, {"erreur": "Introuvable."})
+
+    def fichier_musique_ia(self, nom, telecharger=False):
+        """Envoie un morceau composé par l'IA (avec les requêtes « Range », pour les lecteurs de téléphone)."""
+        import re
+        import compositeur
+        musique_ia_liste = compositeur.morceaux
+        fichier = compositeur.chemin_morceau(nom)
+        if not fichier:
+            return self.envoyer(404, {"erreur": "Morceau introuvable."})
+        taille = os.path.getsize(fichier)
+        debut, fin, code = 0, taille - 1, 200
+        m = re.match(r"^bytes=(\d*)-(\d*)$", self.headers.get("Range") or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                debut = int(m.group(1))
+                fin = min(int(m.group(2)), taille - 1) if m.group(2) else fin
+            else:
+                debut = max(0, taille - int(m.group(2)))
+            if debut > fin:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{taille}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            code = 206
+        self.send_response(code)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Content-Length", str(fin - debut + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {debut}-{fin}/{taille}")
+        if telecharger:
+            from urllib.parse import quote
+            titre = next((m.get("titre") for m in musique_ia_liste() if m.get("fichier") == nom), "") or "Bubble"
+            propre = re.sub(r'[\\/:*?"<>|\r\n]+', " ", titre).strip()[:60] or "Bubble"
+            ascii_nom = re.sub(r"[^A-Za-z0-9 ._-]+", "", propre).strip() or "Bubble"
+            self.send_header("Content-Disposition", 'attachment; filename="' + ascii_nom + '.mp3"; filename*=UTF-8\'\'' + quote(propre + ".mp3"))
+        self.end_headers()
+        try:
+            with open(fichier, "rb") as f:
+                f.seek(debut)
+                reste = fin - debut + 1
+                while reste > 0:
+                    bloc = f.read(min(65536, reste))
+                    if not bloc:
+                        break
+                    self.wfile.write(bloc)
+                    reste -= len(bloc)
+        except OSError:
+            pass
+
+    def flux_musique(self, ref):
+        """Relaie le son d'un morceau YouTube vers l'appareil qui le lit (avec les requêtes « Range »)."""
+        try:
+            url = musique.url_audio(ref)
+        except ValueError as erreur:
+            return self.envoyer(400, {"erreur": str(erreur)})
+        except FileNotFoundError:
+            return self.envoyer(503, {"erreur": "yt-dlp n'est pas installé."})
+        except Exception as erreur:
+            agent.journaliser(f"Musique : {type(erreur).__name__}: {erreur}")
+            return self.envoyer(502, {"erreur": "Morceau introuvable."})
+        entetes = {"User-Agent": "Mozilla/5.0"}
+        if self.headers.get("Range"):
+            entetes["Range"] = self.headers["Range"]
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers=entetes), timeout=15)
+        except urllib.error.HTTPError as erreur:
+            if erreur.code != 416:
+                return self.envoyer(502, {"erreur": "Morceau indisponible."})
+            r = erreur
+        except Exception:
+            return self.envoyer(502, {"erreur": "Morceau indisponible."})
+        try:
+            self.send_response(r.getcode())
+            for nom in ("Content-Type", "Content-Length", "Content-Range"):
+                if r.headers.get(nom):
+                    self.send_header(nom, r.headers[nom])
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            while True:
+                bloc = r.read(65536)
+                if not bloc:
+                    break
+                self.wfile.write(bloc)
+        except OSError:
+            pass          # l'appareil a fermé la connexion (changement de morceau, pause...)
+        finally:
+            r.close()
 
     def do_POST(self):
         if self.refuse():
@@ -641,7 +754,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 pris = verrou_conversation.acquire(timeout=1)
                 if not pris:
                     envoyer({"t": "etat", "texte": "Bubble termine une autre réponse..."})
-            discuter(demande, envoyer, avec_son)
+            discuter(demande, envoyer, avec_son, self.client_address[0] != "127.0.0.1")
         except discussion.Abandon:
             agent.journaliser("Réponse interrompue")
         except Exception as erreur:

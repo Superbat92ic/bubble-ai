@@ -1,0 +1,11 @@
+MUSIQUE SUR LE TÉLÉPHONE
+========================
+Depuis un téléphone (appli Android/iPhone ou navigateur sur le Wi-Fi), « joue du Queen », « mets ma playlist sport »,
+« mets la radio FIP » jouent la musique SUR LE TÉLÉPHONE. Depuis la page du PC, rien ne change : mpv, casque du PC.
+ - « joue Queen sur mon PC » depuis le téléphone : joue sur le PC.
+ - « joue du Queen sur mon téléphone » depuis le PC : joue dans la page.
+Commandes : suivant, précédent, pause, reprends, arrête, volume (voix ou boutons ⏮ ⏯ ⏭ ✕ sous la saisie).
+Comment : le PC trouve les morceaux (yt-dlp, déjà installé avec mpv) et relaie le son au téléphone. Le PC doit rester allumé.
+Limites : la musique locale du PC (dossier Musique) n'est pas envoyée au téléphone ; le volume ne se règle pas par la voix sur iPhone
+(boutons du téléphone) ; l'écran verrouillé peut couper le son selon le téléphone (l'appli iPhone mise à jour continue écran verrouillé : voir le zip iOS).
+Non testé sur un vrai téléphone ni avec le vrai YouTube (essais avec un faux yt-dlp).

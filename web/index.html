@@ -97,6 +97,12 @@ a.btn { text-decoration: none; }
 .code pre code { background: none; padding: 0; white-space: pre; }
 .code-mode .message.bubble { max-width: 100%; align-self: stretch; }
 
+.musique-barre { display: flex; align-items: center; gap: 6px; padding: 4px 2px 6px; font-size: 14px; }
+.musique-barre[hidden] { display: none; }
+.musique-barre .m-titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.musique-barre a.m-lien { color: inherit; text-decoration: none; border: 1px solid rgba(50, 59, 72, 0.75); border-radius: 8px; padding: 4px 10px; font-size: 15px; cursor: pointer; }
+.musique-barre a.m-lien[hidden] { display: none; }
+.musique-barre button { color: inherit; background: transparent; border: 1px solid rgba(50, 59, 72, 0.75); border-radius: 8px; padding: 4px 10px; font-size: 15px; cursor: pointer; }
 .footer { padding: 8px 12px 10px; background: rgba(10, 14, 20, 0.92); border-top: 1px solid rgba(50, 59, 72, 0.75); }
 .current-state { min-height: 16px; text-align: center; font-size: 11px; color: #9aa7b9; margin-bottom: 6px; }
 .compose { width: min(900px, 100%); margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
@@ -243,6 +249,15 @@ dialog textarea { min-height: 150px; resize: vertical; }
         </main>
 
         <footer class="footer">
+            <div class="musique-barre" id="lecteurMusique" hidden>
+                <span aria-hidden="true">🎵</span><span class="m-titre" id="musiqueTitre"></span>
+                <button type="button" id="mPrec" aria-label="Précédent">⏮</button>
+                <button type="button" id="mPause" aria-label="Lecture / pause">⏯</button>
+                <button type="button" id="mSuiv" aria-label="Suivant">⏭</button>
+                <a id="mDl" class="m-lien" download hidden aria-label="Télécharger ce morceau en MP3" title="Télécharger (MP3)">⬇</a>
+                <button type="button" id="mStop" aria-label="Arrêter la musique">✕</button>
+                <audio id="musique" preload="none"></audio>
+            </div>
             <div class="current-state" id="currentState" aria-live="polite">Connexion à Bubble...</div>
             <div class="pieces" id="pieces" hidden></div>
             <form class="compose" id="formulaire">
@@ -747,10 +762,72 @@ async function lire(base64) {
         lecture.buffer = son;
         lecture.connect(contexteAudio.destination);
         lecture.start();
+        return son.duration;
     } catch (e) {
         indiquer("Le son n'a pas pu être lu sur cet appareil.");
     }
 }
+
+// ---------------- musique jouée sur cet appareil ----------------
+const musique = { pistes: [], index: 0, nom: "" };
+function musiqueCharger(i) {
+    if (i < 0) { i = 0; }
+    if (i >= musique.pistes.length) { musiqueArreter(); return; }
+    musique.index = i;
+    const p = musique.pistes[i];
+    const audio = $("musique");
+    audio.src = p.url ? p.url : "api/musique/flux?ref=" + encodeURIComponent(p.ref);
+    $("musiqueTitre").textContent = p.titre || musique.nom || "Musique";
+    $("lecteurMusique").hidden = false;
+    if (p.dl) { $("mDl").href = p.dl; $("mDl").hidden = false; } else { $("mDl").hidden = true; }
+    audio.play().catch(() => indiquer("Appuie sur ⏯ pour lancer la musique."));
+}
+function musiqueArreter() {
+    const audio = $("musique");
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    musique.pistes = [];
+    $("lecteurMusique").hidden = true;
+}
+function musiqueRecevoir(m) {
+    if (!m) { return; }
+    const audio = $("musique");
+    if (m.telecharger) {
+        const lien = element("a");
+        lien.href = m.telecharger;
+        lien.download = "";
+        document.body.appendChild(lien);
+        lien.click();
+        lien.remove();
+        return;
+    }
+    if (m.pistes && m.pistes.length) {
+        musique.pistes = m.pistes;
+        musique.nom = m.nom || "";
+        musiqueCharger(0);
+        return;
+    }
+    switch (m.commande) {
+        case "pause": audio.pause(); break;
+        case "reprendre": audio.play().catch(() => {}); break;
+        case "stop": musiqueArreter(); break;
+        case "suivant": musiqueCharger(musique.index + 1); break;
+        case "precedent": musiqueCharger(musique.index - 1); break;
+        case "volume": audio.volume = Math.max(0, Math.min(1, (Number(m.valeur) || 0) / 100)); break;
+        case "volume_plus": audio.volume = Math.min(1, audio.volume + 0.2); break;
+        case "volume_moins": audio.volume = Math.max(0, audio.volume - 0.2); break;
+        case "en_cours": indiquer(musique.pistes.length ? "En cours : " + musique.pistes[musique.index].titre : "Aucune musique sur cet appareil."); break;
+    }
+}
+$("musique").addEventListener("ended", () => musiqueCharger(musique.index + 1));
+$("musique").addEventListener("error", () => {
+    if (musique.pistes.length) { indiquer("Morceau illisible, je passe au suivant."); musiqueCharger(musique.index + 1); }
+});
+$("mPrec").addEventListener("click", () => musiqueCharger(musique.index - 1));
+$("mSuiv").addEventListener("click", () => musiqueCharger(musique.index + 1));
+$("mStop").addEventListener("click", musiqueArreter);
+$("mPause").addEventListener("click", () => { const a = $("musique"); if (a.paused) { a.play().catch(() => {}); } else { a.pause(); } });
 
 $("son").checked = rappeler("son") !== "0";
 $("son").addEventListener("change", () => { memoriser("son", $("son").checked ? "1" : "0"); arreterLecture(); });
@@ -821,7 +898,11 @@ async function discuter(texte, jeton) {
             occupe = false;
             controle = null;
             majBoutons();
-            lire(evenement.audio);
+            const musiqueRecue = evenement.lecture;
+            Promise.resolve(lire(evenement.audio)).then(duree => {
+                // la voix finit sa phrase avant que la musique démarre
+                setTimeout(() => musiqueRecevoir(musiqueRecue), musiqueRecue && musiqueRecue.pistes ? Math.min(6, duree || 0) * 1000 : 0);
+            });
             chargerListe();
         } else if (evenement.t === "titre") {
             chargerListe();

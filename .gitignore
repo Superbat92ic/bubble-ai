@@ -38,3 +38,27 @@ local.properties
 
 ios/build/
 ios/Bubble.xcodeproj/
+
+# --- Données perso / photos : NE JAMAIS publier ---
+photo_test_ia/
+photos*/
+visages/
+faces/
+known_faces/
+*.jpg
+*.jpeg
+*.png.bak
+profil.json
+reseau.json
+home_assistant.json
+musique.json
+*.pem
+cookies*
+*.log
+musique_ia/morceaux/
+*.mp3
+*.gguf
+*.safetensors
+staging/
+sortie/
+__pycache__/

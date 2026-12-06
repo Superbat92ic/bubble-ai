@@ -1,7 +1,14 @@
 import SwiftUI
+import AVFoundation
 
 @main
 struct BubbleApp: App {
+    init() {
+        // La musique continue écran verrouillé.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
     var body: some Scene {
         WindowGroup { RootView() }
     }
