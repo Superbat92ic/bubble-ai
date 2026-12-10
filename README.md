@@ -24,10 +24,12 @@ Il fonctionne **hors ligne** (la recherche web et la musique en ligne sont des o
 | Bubble, Python, bibliothèques | Oui |
 | mpv, yt-dlp (musique) | Oui |
 | sd-cli (programme de dessin) | Oui |
-| LM Studio (cerveau de Bubble) | Oui (via winget) mais **il faut y télécharger un modèle** |
-| Modèles de dessin Z-Image | **Non** : voir plus bas |
-| ACE-Step (composition) | **Non** : voir plus bas |
+| LM Studio (cerveau de Bubble) | Oui (via winget), mais **il faut y télécharger un modèle** |
+| Modèles de dessin Z-Image | **Non** : voir « Extensions » |
+| ACE-Step (composition) | **Non** : voir « Extensions » |
 | Home Assistant, Music Assistant | **Non** : à toi, si tu en as |
+
+Sans ACE-Step, Bubble répond « il faut installer ACE-Step » quand tu lui demandes de composer. Sans les modèles Z-Image, `/image` utilise Stable Diffusion 1.5.
 
 ## Installation (Windows 10/11)
 
@@ -50,9 +52,56 @@ winget install --id ElementLabs.LMStudio -e
 
 ## Extensions facultatives
 
-### 1. Dessin d'images : Z-Image
+Toutes les commandes ci-dessous sont **autonomes** : copie-colle-les dans PowerShell, sur n'importe quel PC, sans avoir le dossier du dépôt. Pas besoin d'être administrateur. Après l'installation d'une extension, **ferme complètement Bubble et relance-le**.
 
-Sans ces fichiers, `/image` utilise Stable Diffusion 1.5 (plus ancien). Trois fichiers à placer dans `%APPDATA%\Bubble\sd\z-image` (≈ 6,5 Go au total) :
+### 1. Composition de musique : ACE-Step
+
+Environ 10 à 20 minutes et plusieurs Go (une seule fois).
+
+```powershell
+$ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$racine = "$env:LOCALAPPDATA\Bubble\acestep"; $code = "$racine\code"
+New-Item -ItemType Directory -Force $racine | Out-Null
+
+# uv : installe Python et les dépendances
+$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+}
+
+# Code d'ACE-Step
+if (-not (Test-Path "$code\pyproject.toml")) {
+  Invoke-WebRequest "https://github.com/ACE-Step/ACE-Step-1.5/archive/refs/heads/main.zip" -OutFile "$env:TEMP\acestep.zip" -UseBasicParsing
+  Remove-Item "$env:TEMP\acestep_extrait" -Recurse -Force -ErrorAction SilentlyContinue
+  Expand-Archive "$env:TEMP\acestep.zip" "$env:TEMP\acestep_extrait" -Force
+  Remove-Item $code -Recurse -Force -ErrorAction SilentlyContinue
+  Move-Item (Get-ChildItem "$env:TEMP\acestep_extrait" -Directory | Select-Object -First 1).FullName $code
+}
+
+# Dépendances (long : PyTorch)
+cd $code; uv sync
+Write-Host "Terminé."
+```
+
+Les modèles musicaux (plusieurs Go) se téléchargent au **premier morceau** : le premier essai est donc long.
+
+Ensuite, dis à Bubble : « génère-moi un morceau de rock de 20 secondes ». Commandes utiles :
+
+- « où en est ma musique ? »
+- « joue mon dernier morceau »
+- « télécharge mon dernier morceau »
+- « ouvre le dossier de mes morceaux »
+
+Les MP3 sont dans `%APPDATA%\Bubble\musique_ia\morceaux`.
+Pour tout désinstaller : supprime `%LOCALAPPDATA%\Bubble\acestep`.
+
+Le dossier `musique_ia/` du dépôt contient aussi un script de test (`2_tester_musique.ps1`) qui mesure la vitesse de ton PC, hors Bubble.
+
+### 2. Dessin d'images : Z-Image
+
+Trois fichiers à placer dans `%APPDATA%\Bubble\sd\z-image` (≈ 6,5 Go au total) :
 
 ```powershell
 $d = "$env:APPDATA\Bubble\sd\z-image"
@@ -69,37 +118,30 @@ curl.exe -L -o ae.safetensors "https://huggingface.co/Comfy-Org/z_image_turbo/re
 curl.exe -L -o Qwen3-4B-Instruct-2507-Q4_K_M.gguf "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
 ```
 
-Ne renomme pas les fichiers : Bubble les reconnaît à leur nom (« z_image » + « turbo », `ae.safetensors`, « qwen3 » + « 4b »). Relance Bubble, puis essaie :
+Ne renomme pas les fichiers : Bubble les reconnaît à leur nom. Test :
 
 ```
 /image un poisson dans une rivière dorée
 ```
 
-Le message de l'image indique le moteur utilisé (Z-Image ou Stable Diffusion 1.5). Variables facultatives : `BUBBLE_ZIMAGE=0` (désactiver Z-Image), `BUBBLE_ZIMAGE_PAS` (étapes), `BUBBLE_ZIMAGE_TAILLE` (taille).
+Le message de l'image indique le moteur utilisé (Z-Image ou Stable Diffusion 1.5).
 
-### 2. Composition de musique : ACE-Step
-
-Depuis le dossier `musique_ia` du dépôt :
+**Si le dessin ne marche pas du tout**, vérifie que le programme `sd-cli` est bien là :
 
 ```powershell
-cd <dossier du dépôt>\musique_ia
-
-# Installation : uv + ACE-Step + PyTorch (plusieurs Go, 10 à 20 min, une seule fois)
-powershell -ExecutionPolicy Bypass -File .\1_installer_acestep.ps1
-
-# Test hors Bubble (ferme Bubble et LM Studio avant). Les modèles se téléchargent au 1er lancement.
-powershell -ExecutionPolicy Bypass -File .\2_tester_musique.ps1 -Duree 20
+Test-Path "$env:LOCALAPPDATA\Programs\Bubble\sd\sd-cli.exe"
 ```
 
-Ensuite, dis à Bubble : « génère-moi un morceau de rock de 20 secondes ». Les commandes utiles :
+Si la réponse est `False`, télécharge-le :
 
-- « où en est ma musique ? »
-- « joue mon dernier morceau »
-- « télécharge mon dernier morceau »
-- « ouvre le dossier de mes morceaux »
-
-Les MP3 sont dans `%APPDATA%\Bubble\musique_ia\morceaux`.
-Pour tout désinstaller : supprime `%LOCALAPPDATA%\Bubble\acestep`.
+```powershell
+$sd = "$env:LOCALAPPDATA\Programs\Bubble\sd"
+New-Item -ItemType Directory -Force $sd | Out-Null
+$r = Invoke-RestMethod "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest"
+$a = $r.assets | Where-Object { $_.name -like "*bin-win-cpu-x64*" -or $_.name -like "*bin-win-avx2-x64*" } | Select-Object -First 1
+Invoke-WebRequest $a.browser_download_url -OutFile "$env:TEMP\sd.zip" -UseBasicParsing
+Expand-Archive "$env:TEMP\sd.zip" $sd -Force
+```
 
 ### 3. Home Assistant
 
@@ -115,7 +157,7 @@ Dans l'assistant « Configurer Bubble », utilise les boutons **scan de la voix*
 
 ### 6. Applications Android et iOS
 
-Les projets sont dans le dépôt. GitHub Actions les compile : onglet **Actions** du dépôt, lance le workflow Android (APK) ou iOS (IPA non signé, à installer avec AltStore ou Sideloadly). Dans l'app, entre l'adresse de Bubble (`https://<IP du PC>:8443`), l'identifiant `bubble` et le mot de passe. Bubble doit être lancé sur le PC.
+Les projets sont dans le dépôt. GitHub Actions les compile : onglet **Actions** du dépôt, lance le workflow Android (APK) ou iOS (IPA non signé, à installer avec AltStore ou Sideloadly). Dans l'app, entre l'adresse de Bubble (affichée dans le bouton « Accès » de Bubble), l'identifiant `bubble` et le mot de passe. Bubble doit être lancé sur le PC.
 
 ## Utilisation
 
